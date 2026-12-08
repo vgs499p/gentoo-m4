@@ -1,9 +1,23 @@
 name: Build image
 # Manual. A new image is published as a pre-release: try it, then mark that
-# release "latest" so install.sh picks it up.
+# release "latest" so install.sh picks it up. In a fork it is latest right away.
 on:
   workflow_dispatch:
     inputs:
+      model:
+        description: "Mac model (all but the first are experimental)"
+        type: choice
+        options:
+          - j713 (MacBook Air 13-inch, M4)
+          - j715 (MacBook Air 15-inch, M4)
+          - j604 (MacBook Pro 14-inch, M4)
+          - j614s (MacBook Pro 14-inch, M4 Pro)
+          - j614c (MacBook Pro 14-inch, M4 Max)
+          - j616s (MacBook Pro 16-inch, M4 Pro)
+          - j616c (MacBook Pro 16-inch, M4 Max)
+          - j773g (Mac mini, M4)
+          - j773s (Mac mini, M4 Pro)
+          - j700 (MacBook Neo)
       version:
         description: "Image version (default: today, as YYYYMMDD)"
         default: ""
@@ -17,6 +31,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ inputs.version }}
+      MODEL: ${{ inputs.model }}
+      FORK: ${{ github.event.repository.fork }}
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -24,7 +40,7 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           mkdir -p "$RUNNER_TEMP/out"
           docker volume create build
-          docker run --rm --privileged -e GITHUB_REPOSITORY -e VERSION -v "$PWD:/work:ro" -v build:/build -v "$RUNNER_TEMP/out:/out" \
+          docker run --rm --privileged -e GITHUB_REPOSITORY -e VERSION -e BOARD="${MODEL%% *}" -v "$PWD:/work:ro" -v build:/build -v "$RUNNER_TEMP/out:/out" \
             gentoo/stage3:arm64-desktop-systemd bash /work/image/build.sh all
           sudo chown -R "$USER" "$RUNNER_TEMP/out"
       - name: Publish
@@ -34,5 +50,6 @@ jobs:
           zip=$(ls gravity-gentoo-*.zip); tag=image-${zip#gravity-gentoo-}; tag=${tag%.zip}
           test "$(stat -c %s "$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
           sha256sum "$zip" installer_data.json > SHA256SUMS
-          gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --title "Image ${tag#image-}" \
-            --notes "Gravity Gentoo KDE for the 13-inch MacBook Air M4." "$zip" installer_data.json SHA256SUMS
+          kind=--prerelease; if [ "$FORK" = true ]; then kind=--latest; fi
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" $kind --title "Image ${tag#image-}" \
+            --notes "Gravity Gentoo for ${MODEL:-j713}." "$zip" installer_data.json SHA256SUMS

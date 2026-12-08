@@ -10,6 +10,10 @@ BUILD=${BUILD:-/build}
 OUT=${OUT:-/out}
 REPO=${GITHUB_REPOSITORY:-vgs499p/gravity-gentoo}
 VERSION=${VERSION:-$(date -u +%Y%m%d)}
+# The Mac to build for. Only j713, the 13-inch MacBook Air M4, is tested.
+BOARD=${BOARD:-j713}
+[[ $BOARD =~ ^j[0-9]+[a-z]?$ ]] || { echo "bad model: $BOARD" >&2; exit 1; }
+[[ $BOARD == j713 ]] || VERSION+=-$BOARD-experimental
 MIRROR=https://distfiles.gentoo.org/releases/arm64/autobuilds
 TOP=$BUILD/top
 ROOT=$TOP/root
@@ -126,6 +130,7 @@ build_image() {
 	find "$ROOT/boot" -mindepth 1 -delete
 	mkdir -p "$ROOT/boot/efi/m1n1"
 	kv=$(ls "$ROOT/usr/lib/modules" | sort -rV | head -n1)
+	compgen -G "$ROOT/usr/lib/modules/$kv/dtb/apple/*-$BOARD.dtb" >/dev/null || { echo "the kernel does not support $BOARD" >&2; exit 1; }
 	inroot depmod -a "$kv"
 	inroot GRAVITY_IMAGE_BUILD=1 gravity-kernel add "$kv"
 	touch "$ROOT/boot/efi/.builder"
@@ -172,9 +177,9 @@ build_image() {
 
 	log "Package"
 	mkdir -p "$OUT"
-	python3 - "$img/zip" "$OUT" "$REPO" "$VERSION" "$esp_id" "$kv" <<-'P'
+	python3 - "$img/zip" "$OUT" "$REPO" "$VERSION" "$esp_id" "$BOARD" <<-'P'
 		import json, os, sys, zipfile
-		src, out, repo, version, esp_id, kv = sys.argv[1:]
+		src, out, repo, version, esp_id, board = sys.argv[1:]
 		name = f"gravity-gentoo-{version}.zip"
 		with zipfile.ZipFile(f"{out}/{name}", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
 		    for d, dirs, files in os.walk(src):
@@ -187,7 +192,7 @@ build_image() {
 		    "name": f"Gravity Gentoo KDE ({version})", "default_os_name": "Gentoo",
 		    "boot_object": "m1n1.bin", "next_object": "m1n1/boot.bin",
 		    "package": f"https://github.com/{repo}/releases/download/image-{version}/{name}",
-		    "supported_fw": ["26.6.2"], "supported_boards": ["j713"], "extras": [],
+		    "supported_fw": ["26.6.2"], "supported_boards": [board], "extras": [],
 		    "partitions": [
 		        {"name": "EFI", "type": "EFI", "size": "524288000B", "format": "fat", "volume_id": f"0x{esp_id}",
 		         "copy_firmware": True, "copy_installer_data": True, "source": "esp"},
