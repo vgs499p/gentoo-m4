@@ -20,6 +20,19 @@ KEYWORDS="-* arm64"
 RESTRICT="binchecks mirror strip test"
 RDEPEND="sys-apps/gravity-scripts"
 
+# U-Boot waits, with no time limit, for the built-in keyboard's controller, and
+# that can hang the Mac at the Gravity logo. Rename the device U-Boot looks for
+# so it never finds the keyboard. Linux still starts it. Fix found by Foxbat.
+src_prepare() {
+	default
+	local f=usr/share/uboot/apple_m1/u-boot-nodtb.bin
+	cp "${f}" "${T}"/u-boot.orig || die
+	LC_ALL=C sed -i 's/apple,dockchannel-hid\x00/apple,dockchannel-hiX\x00/g' "${f}" || die
+	# Exactly one byte may differ; anything else means U-Boot changed.
+	[[ $(stat -c %s "${f}") == $(stat -c %s "${T}"/u-boot.orig) ]] || die "U-Boot changed size"
+	[[ $(cmp -l "${T}"/u-boot.orig "${f}" | wc -l) == 1 ]] || die "keyboard fix no longer fits this U-Boot"
+}
+
 src_install() {
 	insinto /usr/lib/gravity-boot
 	doins usr/lib64/m1n1/m1n1.bin usr/share/uboot/apple_m1/u-boot-nodtb.bin

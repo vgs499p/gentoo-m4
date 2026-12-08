@@ -43,37 +43,19 @@ write_grub() {
 	sync
 }
 
-# U-Boot starts the built-in keyboard only if the device tree has the first
-# property, and then tends to stop at its prompt instead of booting. Renamed,
-# U-Boot leaves the keyboard alone and Linux starts it. Same length, so the
-# file can be edited in place. BOOT_KEYBOARD=yes in /etc/default/gravity-kernel
-# keeps the keyboard on.
-KBD_ON=apple,live-handoff-capable
-KBD_OFF=apple,live-handoff-ignored
-
 # Device trees travel inside m1n1's boot.bin, so follow the newest kernel.
 boot_files() {
-	local kv dtb orig on_mac= BOOT_KEYBOARD=no
+	local kv dtb
 	kv=$(kernels | head -n1)
 	[[ -d /boot/dtb-$kv ]] || return 0
 	ln -sfn "dtb-$kv" /boot/dtb
-	if [[ -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; then on_mac=1; fi
-	if [[ -e /etc/default/gravity-kernel ]]; then . /etc/default/gravity-kernel; fi
-
-	dtb=/boot/dtb-$kv/apple/t8132-j713.dtb
-	orig=/usr/lib/modules/$kv/dtb/apple/t8132-j713.dtb
-	if [[ -s $orig ]]; then
-		install -m0644 "$orig" "$dtb"
-		if [[ $BOOT_KEYBOARD != yes ]]; then
-			# Spare copy with the keyboard on, to reach the boot menu in an emergency.
-			if [[ -n $on_mac ]] && mountpoint -q /boot/efi; then
-				update-m1n1 /boot/efi/m1n1/boot-keyboard.bin
-				rm -f /boot/efi/m1n1/boot-keyboard.bin.old
-			fi
-			LC_ALL=C sed -i "s/$KBD_ON/$KBD_OFF/" "$dtb"
-		fi
+	# Version 3 of this tool edited the device tree; put the original back.
+	dtb=apple/t8132-j713.dtb
+	if [[ -s /usr/lib/modules/$kv/dtb/$dtb ]]; then
+		install -m0644 "/usr/lib/modules/$kv/dtb/$dtb" "/boot/dtb-$kv/$dtb"
 	fi
-	if [[ -n $on_mac ]]; then update-m1n1; fi
+	rm -f /boot/efi/m1n1/boot-keyboard.bin
+	if [[ -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; then update-m1n1; fi
 }
 
 add() {

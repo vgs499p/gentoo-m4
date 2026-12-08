@@ -3,6 +3,10 @@ name: Build image
 # release "latest" so install.sh picks it up.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Image version (default: today, as YYYYMMDD)"
+        default: ""
 permissions:
   contents: write
 concurrency: publish
@@ -12,6 +16,7 @@ jobs:
     timeout-minutes: 350
     env:
       GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -19,7 +24,7 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           mkdir -p "$RUNNER_TEMP/out"
           docker volume create build
-          docker run --rm --privileged -e GITHUB_REPOSITORY -v "$PWD:/work:ro" -v build:/build -v "$RUNNER_TEMP/out:/out" \
+          docker run --rm --privileged -e GITHUB_REPOSITORY -e VERSION -v "$PWD:/work:ro" -v build:/build -v "$RUNNER_TEMP/out:/out" \
             gentoo/stage3:arm64-desktop-systemd bash /work/image/build.sh all
           sudo chown -R "$USER" "$RUNNER_TEMP/out"
       - name: Publish
