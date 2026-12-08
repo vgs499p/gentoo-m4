@@ -26,6 +26,9 @@ then run `sudo gravity-update` and restart.
 
 **No sound?** Pick *Built-in Speakers* from the volume icon. The same update fixes the default.
 
+**Stops at a U-Boot prompt?** Type `boot`, then run `sudo gravity-update`. From then on the built-in
+keyboard stays off until Linux starts, so nothing can interrupt the boot.
+
 ## Updates
 
 `sudo gravity-update` updates everything. `sudo gravity-update --boot` updates only the kernel,
@@ -33,8 +36,18 @@ bootloader, graphics and audio.
 
 Every day [GitHub Actions](.github/workflows/update.yml) checks for new Gravity packages, verifies
 their signatures, builds them and publishes them here. The laptop checks daily and shows a
-notification; it never installs on its own. If a new kernel does not boot, pick the older one
-in the menu at startup.
+notification; it never installs on its own.
+
+If a new kernel does not boot, pick the older one in the menu at startup. The built-in keyboard is
+off there, so turn it on from macOS first (`diskutil list` shows which disk is `EFI - GRAVI`):
+
+```sh
+sudo diskutil mount disk0s4
+sudo cp "/Volumes/EFI - GRAVI/m1n1/boot-keyboard.bin" "/Volumes/EFI - GRAVI/m1n1/boot.bin"
+```
+
+To keep it on for good, put `BOOT_KEYBOARD=yes` in `/etc/default/gravity-kernel` and run
+`sudo gravity-kernel boot`.
 
 ## Installing packages
 

@@ -31,3 +31,11 @@ src_install() {
 	doins "${FILESDIR}"/20-gravity-gentoo.conf
 	keepdir /var/lib/gravity-gentoo
 }
+
+pkg_postinst() {
+	# Apply boot file changes to the kernels already installed.
+	if [[ -z ${ROOT} && -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; then
+		"${EROOT}"/usr/sbin/gravity-kernel boot ||
+			ewarn "Boot files were not refreshed. Mount /boot and /boot/efi and run: gravity-kernel boot"
+	fi
+}

@@ -43,13 +43,37 @@ write_grub() {
 	sync
 }
 
+# U-Boot starts the built-in keyboard only if the device tree has the first
+# property, and then tends to stop at its prompt instead of booting. Renamed,
+# U-Boot leaves the keyboard alone and Linux starts it. Same length, so the
+# file can be edited in place. BOOT_KEYBOARD=yes in /etc/default/gravity-kernel
+# keeps the keyboard on.
+KBD_ON=apple,live-handoff-capable
+KBD_OFF=apple,live-handoff-ignored
+
 # Device trees travel inside m1n1's boot.bin, so follow the newest kernel.
-point_dtb() {
-	local kv
+boot_files() {
+	local kv dtb orig on_mac= BOOT_KEYBOARD=no
 	kv=$(kernels | head -n1)
 	[[ -d /boot/dtb-$kv ]] || return 0
 	ln -sfn "dtb-$kv" /boot/dtb
-	[[ ! -e /proc/device-tree/chosen/gravity,efi-system-partition ]] || update-m1n1
+	if [[ -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; then on_mac=1; fi
+	if [[ -e /etc/default/gravity-kernel ]]; then . /etc/default/gravity-kernel; fi
+
+	dtb=/boot/dtb-$kv/apple/t8132-j713.dtb
+	orig=/usr/lib/modules/$kv/dtb/apple/t8132-j713.dtb
+	if [[ -s $orig ]]; then
+		install -m0644 "$orig" "$dtb"
+		if [[ $BOOT_KEYBOARD != yes ]]; then
+			# Spare copy with the keyboard on, to reach the boot menu in an emergency.
+			if [[ -n $on_mac ]] && mountpoint -q /boot/efi; then
+				update-m1n1 /boot/efi/m1n1/boot-keyboard.bin
+				rm -f /boot/efi/m1n1/boot-keyboard.bin.old
+			fi
+			LC_ALL=C sed -i "s/$KBD_ON/$KBD_OFF/" "$dtb"
+		fi
+	fi
+	if [[ -n $on_mac ]]; then update-m1n1; fi
 }
 
 add() {
@@ -67,7 +91,7 @@ add() {
 	mv -f "$stage/vmlinuz" "/boot/vmlinuz-$kv"
 	find /boot -maxdepth 1 -name '.staging.*' -exec rm -r {} +
 	write_grub
-	point_dtb
+	boot_files
 	echo "gravity-kernel: $kv installed"
 }
 
@@ -78,13 +102,14 @@ remove() {
 	kernels | grep -qvxF "$kv" || die "refusing to remove the only kernel"
 	find /boot -maxdepth 1 \( -name "vmlinuz-$kv" -o -name "initramfs-$kv.img" -o -name "dtb-$kv" \) -exec rm -r {} +
 	write_grub
-	point_dtb
+	boot_files
 }
 
 case ${1:-} in
 	add) add "${2:?version}" ;;
 	remove) remove "${2:?version}" ;;
 	grub) need_boot; write_grub ;;
+	boot) need_boot; boot_files ;;
 	list) need_boot; kernels ;;
-	*) die "usage: gravity-kernel add|remove VERSION | grub | list" ;;
+	*) die "usage: gravity-kernel add|remove VERSION | grub | boot | list" ;;
 esac
