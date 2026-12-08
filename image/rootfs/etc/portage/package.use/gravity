@@ -1,0 +1,3 @@
+media-libs/mesa vulkan wayland X
+kde-plasma/plasma-meta -wallpapers
+sys-libs/minizip-ng compat

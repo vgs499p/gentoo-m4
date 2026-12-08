@@ -1,0 +1,38 @@
+#!/bin/bash
+# gravity-update          update everything (Gentoo + Gravity kernel, graphics, boot files)
+# gravity-update --boot   only the Gravity packages
+# gravity-update --check  sync the Gravity repository and record pending updates
+set -euo pipefail
+
+PKGS=(sys-kernel/gravity-kernel-bin sys-boot/gravity-boot-bin sys-apps/gravity-scripts
+	sys-apps/gravity-tools sys-apps/gravity-platform-bin media-sound/beatdropd-bin media-libs/mesa)
+STATE=/var/lib/gravity-gentoo
+[[ $EUID == 0 ]] || exec sudo "$0" "$@"
+
+if [[ ${1:-} == --check ]]; then
+	[[ -d /var/db/repos/gentoo/metadata ]] || exit 0
+	emaint sync -r gravity >/dev/null
+	: > "$STATE/pending.new"
+	for p in "${PKGS[@]}"; do
+		new=$(portageq best_visible / "$p" || :)
+		[[ -z $new || $(portageq match / "=$new") ]] || echo "$new" >> "$STATE/pending.new"
+	done
+	cmp -s "$STATE/pending.new" "$STATE/pending" || cp "$STATE/pending.new" "$STATE/pending"
+	exit 0
+fi
+
+# /boot and the ESP hold the kernel and boot chain; never update without them.
+for m in /boot /boot/efi; do
+	mountpoint -q $m || mount $m || { echo "Cannot mount $m, stopping." >&2; exit 1; }
+done
+
+# The image ships without the Gentoo package list; fetch a signed snapshot first.
+[[ -d /var/db/repos/gentoo/metadata ]] || emerge-webrsync
+emaint sync -a
+if [[ ${1:-} == --boot ]]; then
+	emerge --update --oneshot "${PKGS[@]}"
+else
+	emerge --update --deep --newuse @world
+fi
+: > "$STATE/pending"
+echo "Up to date. Restart if a new kernel was installed."

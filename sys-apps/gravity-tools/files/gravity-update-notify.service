@@ -1,0 +1,7 @@
+[Unit]
+Description=Tell the user about Gravity Gentoo updates
+ConditionFileNotEmpty=/var/lib/gravity-gentoo/pending
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'notify-send -a "Gravity Gentoo" "Updates available" "Run sudo gravity-update to install: $(tr "\\n" " " < /var/lib/gravity-gentoo/pending)"'

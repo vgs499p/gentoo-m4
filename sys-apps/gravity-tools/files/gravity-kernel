@@ -1,0 +1,90 @@
+#!/bin/bash
+# Install or remove a kernel's boot files. Older kernels stay in the boot menu.
+set -euo pipefail
+
+die() { echo "gravity-kernel: $*" >&2; exit 1; }
+
+need_boot() {
+	[[ -n ${GRAVITY_IMAGE_BUILD:-} ]] && return
+	mountpoint -q /boot || mount /boot || die "/boot is not mounted"
+}
+
+check_version() {
+	[[ $1 =~ ^[0-9][A-Za-z0-9._+-]+$ ]] || die "bad version: $1"
+}
+
+kernels() { find /boot -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sed 's/^vmlinuz-//' | sort -rV; }
+
+write_grub() {
+	local cmdline kv first=
+	[[ -s /etc/kernel/cmdline ]] || die "/etc/kernel/cmdline is missing"
+	cmdline=$(grep -v '^#' /etc/kernel/cmdline | tr '\n' ' ')
+	mkdir -p /boot/grub
+	{
+		echo "# Written by gravity-kernel. Edit /etc/kernel/cmdline, then run: gravity-kernel grub"
+		echo "set default=0"
+		echo "set timeout=3"
+		while read -r kv; do
+			[[ -s /boot/initramfs-$kv.img ]] || continue
+			echo "menuentry 'Gentoo ($kv)' {"
+			echo "  linux /vmlinuz-$kv $cmdline"
+			echo "  initrd /initramfs-$kv.img"
+			echo "}"
+			first=${first:-$kv}
+		done < <(kernels)
+		echo "menuentry 'Gentoo rescue shell ($first)' {"
+		echo "  linux /vmlinuz-$first $cmdline systemd.unit=rescue.target"
+		echo "  initrd /initramfs-$first.img"
+		echo "}"
+	} > /boot/grub/grub.cfg.new
+	[[ -n $first ]] || die "no bootable kernel in /boot"
+	sync /boot/grub/grub.cfg.new
+	mv -f /boot/grub/grub.cfg.new /boot/grub/grub.cfg
+	sync
+}
+
+# Device trees travel inside m1n1's boot.bin, so follow the newest kernel.
+point_dtb() {
+	local kv
+	kv=$(kernels | head -n1)
+	[[ -d /boot/dtb-$kv ]] || return 0
+	ln -sfn "dtb-$kv" /boot/dtb
+	[[ ! -e /proc/device-tree/chosen/gravity,efi-system-partition ]] || update-m1n1
+}
+
+add() {
+	local kv=$1 mod=/usr/lib/modules/$1 stage
+	check_version "$kv"
+	[[ -s $mod/vmlinuz ]] || die "no kernel in $mod"
+	need_boot
+	stage=$(mktemp -d /boot/.staging.XXXXXX)
+	install -m0600 "$mod/vmlinuz" "$stage/vmlinuz"
+	cp -r "$mod/dtb" "$stage/dtb"
+	dracut --force --no-hostonly --kver "$kv" "$stage/initramfs"
+	mv -f "$stage/initramfs" "/boot/initramfs-$kv.img"
+	if [[ -d /boot/dtb-$kv ]]; then mv "/boot/dtb-$kv" "$stage/dtb.old"; fi
+	mv "$stage/dtb" "/boot/dtb-$kv"
+	mv -f "$stage/vmlinuz" "/boot/vmlinuz-$kv"
+	find /boot -maxdepth 1 -name '.staging.*' -exec rm -r {} +
+	write_grub
+	point_dtb
+	echo "gravity-kernel: $kv installed"
+}
+
+remove() {
+	local kv=$1
+	check_version "$kv"
+	need_boot
+	kernels | grep -qvxF "$kv" || die "refusing to remove the only kernel"
+	find /boot -maxdepth 1 \( -name "vmlinuz-$kv" -o -name "initramfs-$kv.img" -o -name "dtb-$kv" \) -exec rm -r {} +
+	write_grub
+	point_dtb
+}
+
+case ${1:-} in
+	add) add "${2:?version}" ;;
+	remove) remove "${2:?version}" ;;
+	grub) need_boot; write_grub ;;
+	list) need_boot; kernels ;;
+	*) die "usage: gravity-kernel add|remove VERSION | grub | list" ;;
+esac

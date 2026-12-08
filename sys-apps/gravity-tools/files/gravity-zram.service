@@ -1,0 +1,15 @@
+[Unit]
+Description=Compressed swap in memory
+DefaultDependencies=no
+After=systemd-modules-load.service systemd-udevd.service
+Before=swap.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/modprobe zram num_devices=1
+ExecStart=/bin/sh -c 'udevadm settle --timeout=10; zramctl --algorithm zstd --size 8G /dev/zram0 && mkswap -q /dev/zram0 && swapon -p 100 /dev/zram0'
+ExecStop=/bin/sh -c 'swapoff /dev/zram0; zramctl --reset /dev/zram0'
+
+[Install]
+WantedBy=swap.target

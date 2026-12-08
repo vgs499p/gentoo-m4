@@ -1,0 +1,2 @@
+# M4 graphics need Gravity's Mesa, whatever version Gentoo has.
+media-libs/mesa::gentoo

@@ -1,0 +1,33 @@
+name: Build image
+# Manual. A new image is published as a pre-release: try it, then mark that
+# release "latest" so install.sh picks it up.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          mkdir -p "$RUNNER_TEMP/out"
+          docker volume create build
+          docker run --rm --privileged -e GITHUB_REPOSITORY -v "$PWD:/work:ro" -v build:/build -v "$RUNNER_TEMP/out:/out" \
+            gentoo/stage3:arm64-desktop-systemd bash /work/image/build.sh all
+          sudo chown -R "$USER" "$RUNNER_TEMP/out"
+      - name: Publish
+        run: |
+          cd "$RUNNER_TEMP/out"
+          if [ -s packages/Packages ]; then "$GITHUB_WORKSPACE/tools/binhost.py" packages "$GITHUB_REPOSITORY"; fi
+          zip=$(ls gravity-gentoo-*.zip); tag=image-${zip#gravity-gentoo-}; tag=${tag%.zip}
+          test "$(stat -c %s "$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
+          sha256sum "$zip" installer_data.json > SHA256SUMS
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --title "Image ${tag#image-}" \
+            --notes "Gravity Gentoo KDE for the 13-inch MacBook Air M4." "$zip" installer_data.json SHA256SUMS
