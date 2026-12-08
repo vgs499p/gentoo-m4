@@ -27,7 +27,13 @@ LICENSE="MIT BSD GPL-3+"
 SLOT="0"
 KEYWORDS="-* arm64"
 RESTRICT="mirror strip test"
-RDEPEND="media-libs/libva x11-libs/libdrm media-libs/alsa-ucm-conf"
+RDEPEND="
+	media-libs/alsa-ucm-conf-asahi
+	media-libs/libva
+	media-plugins/triforce-lv2-bin
+	media-video/pipewire[lv2]
+	x11-libs/libdrm
+"
 QA_PREBUILT="*"
 
 src_install() {

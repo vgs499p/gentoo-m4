@@ -20,6 +20,12 @@ The first start asks for a keyboard layout, username, password, computer name an
 Then connect to Wi-Fi and run `sudo gravity-update` once. The image leaves out
 Gentoo's package list, and this fetches it.
 
+**Your Wi-Fi is missing from the list?** Images up to 20261208 cannot see routers set to mixed
+WPA/WPA2 security. Set the router to WPA2 or WPA2/WPA3, or get online once through a phone hotspot,
+then run `sudo gravity-update` and restart.
+
+**No sound?** Pick *Built-in Speakers* from the volume icon. The same update fixes the default.
+
 ## Updates
 
 `sudo gravity-update` updates everything. `sudo gravity-update --boot` updates only the kernel,

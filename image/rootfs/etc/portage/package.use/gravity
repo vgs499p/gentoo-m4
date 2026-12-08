@@ -1,3 +1,5 @@
-media-libs/mesa vulkan wayland X
 kde-plasma/plasma-meta -wallpapers
+media-libs/mesa vulkan wayland X
+media-video/pipewire lv2
+net-wireless/wpa_supplicant tkip
 sys-libs/minizip-ng compat

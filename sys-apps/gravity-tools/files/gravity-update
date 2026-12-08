@@ -5,7 +5,7 @@
 set -euo pipefail
 
 PKGS=(sys-kernel/gravity-kernel-bin sys-boot/gravity-boot-bin sys-apps/gravity-scripts
-	sys-apps/gravity-tools sys-apps/gravity-platform-bin media-sound/beatdropd-bin media-libs/mesa)
+	sys-apps/gravity-tools sys-apps/gravity-platform-bin sys-apps/gravity-meta media-sound/beatdropd-bin media-libs/mesa)
 STATE=/var/lib/gravity-gentoo
 [[ $EUID == 0 ]] || exec sudo "$0" "$@"
 

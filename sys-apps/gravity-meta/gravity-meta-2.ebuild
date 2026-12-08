@@ -9,10 +9,12 @@ LICENSE="metapackage"
 SLOT="0"
 KEYWORDS="-* arm64"
 
+# Without tkip, networks on mixed WPA/WPA2 routers are invisible.
 RDEPEND="
 	media-libs/mesa[vulkan,video_cards_asahi,video_cards_zink]
 	media-sound/beatdropd-bin
-	sys-apps/gravity-platform-bin
+	net-wireless/wpa_supplicant[tkip]
+	>=sys-apps/gravity-platform-bin-20261208-r1
 	sys-apps/gravity-scripts
 	sys-apps/gravity-tools
 	sys-boot/gravity-boot-bin
