@@ -10,7 +10,10 @@ eselect profile set default/linux/arm64/23.0/desktop/plasma/systemd
 getuto
 export CFLAGS="-O2 -pipe" CXXFLAGS="-O2 -pipe" MAKEOPTS="-j4" NOCOLOR=true
 atoms=("${@/#/=}")
-emerge --quiet-build --oneshot --onlydeps --onlydeps-with-rdeps=n "${atoms[@]}"
+# Our own binary packages must not stand in for what is being built, or its
+# build dependencies would be skipped.
+names=$(printf '%s\n' "$@" | sed -E 's/-[0-9][^/]*$//' | sort -u | xargs)
+emerge --quiet-build --oneshot --onlydeps --onlydeps-with-rdeps=n --usepkg-exclude "$names" "${atoms[@]}"
 PKGDIR=/out/packages FEATURES="buildpkg binpkg-multi-instance -getbinpkg" \
 	emerge --quiet-build --oneshot --buildpkgonly --nodeps "${atoms[@]}"
 PKGDIR=/out/packages emaint binhost --fix
