@@ -10,6 +10,8 @@ repo=${GITHUB_REPOSITORY:-vgs499p/gentoo-m4}
 here=$(cd "$(dirname "$0")/.." && pwd)
 work=${RUNNER_TEMP:-/tmp}/sources-$tag
 rm -rf "$work"; mkdir -p "$work/out"
+# Older ebuilds are looked up in history.
+[[ $(git -C "$here" rev-parse --is-shallow-repository) == false ]] || git -C "$here" fetch -q --unshallow origin
 dl() { gh release download "$tag" -R "$repo" -p "$1" -D "$work" --clobber 2>/dev/null; }
 
 if [[ $tag == binhost ]]; then
