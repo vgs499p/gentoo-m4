@@ -16,14 +16,15 @@
 </p>
 
 > [!WARNING]
-> Unofficial and experimental. Neither Gentoo nor Gravity Linux makes or supports this project, and
-> its images have not yet been tested on a Mac.
+> Unofficial and experimental. Neither Gentoo nor Gravity Linux makes or supports this project.
+> It has only been tested on the 13-inch MacBook Air M4 (Mac16,12). On every other Mac it is untested.
 
 ## At a glance
 
 | | |
 |---|---|
 | **Macs** | The Macs Gravity Linux's own KDE image supports: the M4 family and the MacBook Neo |
+| **Tested on** | 13-inch MacBook Air M4 (Mac16,12) only |
 | **Desktop** | KDE Plasma 6, Wayland, systemd |
 | **Packages** | Portage with Gentoo's official binary packages, plus this overlay |
 | **Kernel** | Gravity's kernel (16K pages), repackaged here each night after Gravity releases one |
