@@ -26,7 +26,10 @@ for m in /boot /boot/efi; do
 	mountpoint -q $m || mount $m || { echo "Cannot mount $m, stopping." >&2; exit 1; }
 done
 
-# The image ships without the Gentoo package list; fetch a signed snapshot first.
+# The image ships without Portage's keyring, which holds a private key of each
+# computer's own, and without the Gentoo package list.
+[[ -d /etc/portage/gnupg ]] || getuto
+# Fetch the package list as a signed snapshot first.
 [[ -d /var/db/repos/gentoo/metadata ]] || emerge-webrsync
 emaint sync -a
 if [[ ${1:-} == --boot ]]; then

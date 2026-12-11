@@ -281,7 +281,9 @@ build_image() {
 	ln -sfn ../run/systemd/resolve/stub-resolv.conf "$ROOT/etc/resolv.conf"
 	ln -sfn ../usr/share/zoneinfo/UTC "$ROOT/etc/localtime"
 	{ echo "GENTOO_M4_VERSION=$VERSION"; echo "GENTOO_M4_KERNEL=$kv"; echo "GENTOO_M4_GRAVITY_IMAGE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$G/info.json")"; } > "$ROOT/etc/gentoo-m4-release"
-	# Every computer makes its own keys: none may be in a public image.
+	# Every computer makes its own keys: none may be in a public image. getuto
+	# made Portage's keyring here with a private key; gravity-update remakes it.
+	rm -rf "$ROOT/etc/portage/gnupg"
 	if grep -rlE "BEGIN .*PRIVATE KEY" "$ROOT/etc" "$ROOT/root" || find "$ROOT" -xdev -path "*private-keys-v1.d/*" | grep .; then
 		echo "private keys in the image" >&2; exit 1
 	fi
