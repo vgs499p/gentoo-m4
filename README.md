@@ -8,6 +8,7 @@
   <img alt="Macs" src="https://img.shields.io/badge/Macs-M4%20family%20%2B%20MacBook%20Neo-555">
   <img alt="Desktop" src="https://img.shields.io/badge/desktop-KDE%20Plasma%206-1d99f3">
   <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--2-informational"></a>
+  <a href="https://www.gentoo.org"><img alt="Powered by Gentoo" src=".github/assets/powered-by-gentoo.png"></a>
 </p>
 
 <p align="center">
@@ -106,9 +107,31 @@ image leaves it out until the kernel does.
 
 </details>
 
+## Source code
+
+Every release carries `SOURCES.txt`, which says where the source of each binary in it is.
+
+- **Gravity Linux parts:** the kernel, m1n1, U-Boot, `beatdropd` and the other packages repacked from
+  Gravity's RPMs come with the source RPMs that built them, attached to the same release.
+- **First-stage boot loader:** each release tag's `boot/m1n1.bin` is Gravity's m1n1 with 4 bytes
+  changed by [`m1n1_patch.py`](sys-boot/gravity-boot-bin/files/m1n1_patch.py), which is attached
+  next to its source.
+- **Gentoo packages:** the ones compiled here have their source archives on the
+  [binhost release](https://github.com/vgs499p/gentoo-m4/releases/tag/binhost). The rest are Gentoo's own
+  binary packages, built from sources on Gentoo's mirrors. `packages.txt` lists every package in an image.
+
 ## Credits
 
 Built on [Gravity Linux](https://gravitylinux.org) ([source](https://github.com/GravityLinux)), the
 [Asahi Linux](https://asahilinux.org) work it carries on, and [Gentoo](https://www.gentoo.org).
-Gentoo is a trademark of the Gentoo Foundation; this project is not affiliated with it. Scripts are MIT,
-ebuilds are GPL-2, and everything else keeps its own licence.
+
+- **Licences:** this repository's scripts are MIT and its ebuilds GPL-2. m1n1 is GPL-2 (Gravity's
+  changes) and MIT (earlier Asahi code), Linux and U-Boot are GPL-2, GRUB is GPL-3, and everything else
+  keeps its own licence.
+- **Gravity's boot logo:** the logo m1n1 shows at startup is Gravity Linux artwork by Cody Ho,
+  from [GravityLinux/artwork](https://github.com/GravityLinux/artwork), under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is unchanged.
+- **Powered by Gentoo badge:** web badge 3 by wolven, from
+  [Gentoo's artwork page](https://www.gentoo.org/inside-gentoo/artwork/), kept here as Gentoo asks.
+- **Trademarks:** Gentoo is a trademark of the Gentoo Foundation. Gravity Linux and its logos are
+  trademarks of Cody Ho. This project is independent and is not affiliated with or endorsed by either.
