@@ -6,7 +6,7 @@ EAPI=8
 PYTHON_COMPAT=( python3_{12..15} )
 inherit python-any-r1 rpm
 
-M1N1_RPM="gravity-bootloader-1.6.1-117.gravity.fc44.noarch.rpm"
+M1N1_RPM="gravity-bootloader-1.6.1-118.gravity.fc44.noarch.rpm"
 UBOOT_RPM="uboot-images-armv8-2026.07-209.gravity.fc44.noarch.rpm"
 COPR="https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/fedora-44-aarch64/Packages"
 

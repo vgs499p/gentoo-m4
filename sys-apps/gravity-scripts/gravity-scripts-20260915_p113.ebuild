@@ -6,7 +6,7 @@ EAPI=8
 PYTHON_COMPAT=( python3_{13..15} )
 inherit python-single-r1 udev
 
-COMMIT="f14e380e42577db82e2dedfd797445904ea363f2"
+COMMIT="6e4b8776141a8b0da13a537cb8ae4147824564fa"
 
 DESCRIPTION="Gravity firmware loader, dracut modules, update-m1n1 and firmware tools"
 HOMEPAGE="https://github.com/GravityLinux/scripts"

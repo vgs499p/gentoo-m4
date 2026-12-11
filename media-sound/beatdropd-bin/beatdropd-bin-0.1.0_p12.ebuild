@@ -7,7 +7,7 @@ EAPI=8
 
 inherit rpm udev
 
-RPM="beatdropd-0.1.0-9.gravity.fc44.aarch64.rpm"
+RPM="beatdropd-0.1.0-12.gravity.fc44.aarch64.rpm"
 
 DESCRIPTION="Speaker protection and DSP daemon for Apple Silicon Macs"
 HOMEPAGE="https://github.com/GravityLinux/beatdropd"
