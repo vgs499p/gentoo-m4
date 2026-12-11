@@ -46,7 +46,7 @@ else
 		curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$repo/actions/jobs/$job/logs" > "$work/build.log"
 		{
 			echo "# Packages installed by $tag's build on top of Gentoo's stage3:"
-			grep -oE 'stage3-arm64-desktop-systemd-[0-9TZ]+' "$work/build.log" | sort -u | sed 's/^/# /'
+			{ grep -oE 'stage3-arm64-desktop-systemd-[0-9TZ]+' "$work/build.log" || :; } | sort -u | sed 's/^/# /'
 			grep -oE '>>> Installing \([0-9]+ of [0-9]+\) [^ ]+::[a-z0-9_-]+' "$work/build.log" | awk '{print $NF}' | sort -u
 		} > "$work/out/packages.txt"
 	fi
