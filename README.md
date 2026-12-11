@@ -30,7 +30,7 @@
 | **Packages** | Portage with Gentoo's official binary packages, plus this overlay |
 | **Kernel** | Gravity's kernel (16K pages), repackaged here each night after Gravity releases one |
 | **Boot** | m1n1 → U-Boot → GRUB, Gravity's chain, with m1n1's text console on the screen |
-| **Graphics** | Gravity's Mesa with the Asahi drivers |
+| **Graphics** | Gravity's Mesa with the Asahi drivers, for Flatpak apps too |
 | **Speakers** | Gravity's `beatdropd` speaker protection, unchanged |
 | **Installer** | Gravity's installer, from macOS, with System Integrity Protection left on |
 
@@ -56,6 +56,9 @@ image leaves it out until the kernel does.
 - **Updates:** `gravity-update` brings Gentoo and Gravity's parts up to date together. Gentoo's packages
   come prebuilt from Gentoo; this project's (kernel, boot loader, graphics, audio) come prebuilt from
   this repository's `binhost` release, rebuilt each night when Gravity releases something new.
+- **Flatpak:** installed, with Gravity's GPU drivers for Flatpak apps, built from the same Mesa as the
+  system's. Without them Flatpak apps can show a pink window. Turn off the `flatpak` USE flag on
+  `sys-apps/gravity-meta` to leave both out.
 - **Kernel fallback:** a new kernel gets one try. If the Mac does not start with it, the next start
   goes back to the previous kernel by itself and records the one that failed.
 - **Boot loader fallback:** the previous boot loader is kept beside the new one on the EFI partition.

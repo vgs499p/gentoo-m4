@@ -20,7 +20,7 @@ if [[ $tag == binhost ]]; then
 	commit=$(git -C "$here" rev-parse HEAD)
 	python3 "$here/tools/sources.py" "$work/out" "$work/out/packages.txt" "$commit" --name "the binary packages in the binhost release"
 	# Packages compiled here: their distfiles.
-	mapfile -t built < <(grep -vE '^(sys-kernel/gravity-kernel-bin|sys-boot/gravity-boot-bin|media-sound/beatdropd-bin|media-plugins/triforce-lv2-bin|sys-apps/gravity-platform-bin|sys-apps/gravity-meta|sys-apps/gravity-tools)-[0-9]' "$work/out/packages.txt" | sed 's/::.*//')
+	mapfile -t built < <(grep -vE '^(sys-kernel/gravity-kernel-bin|sys-boot/gravity-boot-bin|media-sound/beatdropd-bin|media-plugins/triforce-lv2-bin|media-libs/gravity-flatpak-graphics-bin|sys-apps/gravity-platform-bin|sys-apps/gravity-meta|sys-apps/gravity-tools)-[0-9]' "$work/out/packages.txt" | sed 's/::.*//')
 	docker run --rm --privileged -v "$here:/work:ro" -v "$work:/out" gentoo/stage3:arm64-desktop-systemd \
 		bash /work/image/fetch-sources.sh "${built[@]}"
 	sudo chown -R "$USER" "$work" 2>/dev/null || :

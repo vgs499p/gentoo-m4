@@ -8,6 +8,7 @@ HOMEPAGE="https://github.com/vgs499p/gentoo-m4"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS="-* arm64"
+IUSE="+flatpak"
 
 # Without tkip, networks on mixed WPA/WPA2 routers are invisible.
 RDEPEND="
@@ -19,4 +20,8 @@ RDEPEND="
 	>=sys-apps/gravity-tools-5
 	>=sys-boot/gravity-boot-bin-1.6.1_p117_p209-r2
 	sys-kernel/gravity-kernel-bin
+	flatpak? (
+		media-libs/gravity-flatpak-graphics-bin
+		sys-apps/flatpak
+	)
 "

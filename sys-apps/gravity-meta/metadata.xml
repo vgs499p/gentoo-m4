@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
-<pkgmetadata/>
+<pkgmetadata>
+	<use>
+		<flag name="flatpak">Install Flatpak with Gravity's graphics drivers for Flatpak apps, as Gravity does</flag>
+	</use>
+</pkgmetadata>
