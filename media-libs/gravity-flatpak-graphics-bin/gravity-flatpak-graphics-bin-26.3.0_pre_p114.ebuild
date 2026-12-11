@@ -3,7 +3,7 @@
 
 EAPI=8
 
-RPM="unset"
+RPM="gravity-flatpak-graphics-26.3.0~devel-114.gravity.fc44.aarch64.rpm"
 COPR="https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/fedora-44-aarch64/Packages"
 
 inherit rpm
