@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 COPR = "https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/fedora-44-aarch64/"
 PINS = "https://raw.githubusercontent.com/GravityLinux/packages/main/sources.json"
 KEY = ROOT / "tools/RPM-GPG-KEY-gravity"
-NS = {"c": "http://linux.duke.edu/metadata/common", "r": "http://linux.duke.edu/metadata/repo"}
+NS = {"c": "http://linux.duke.edu/metadata/common", "r": "http://linux.duke.edu/metadata/repo",
+      "rpm": "http://linux.duke.edu/metadata/rpm"}
 KEEP_KERNELS = 2
 
 
@@ -46,6 +47,7 @@ def load_index():
                  built=int(p.find("c:time", NS).get("build")), sha=p.find("c:checksum", NS).text,
                  href=p.find("c:location", NS).get("href"))
         e["file"] = e["href"].rsplit("/", 1)[1]
+        e["provides"] = {x.get("name"): x.get("ver") for x in p.findall("c:format/rpm:provides/rpm:entry", NS)}
         best.setdefault(e["name"], []).append(e)
     for v in best.values():
         v.sort(key=lambda e: e["built"], reverse=True)
@@ -107,6 +109,15 @@ def rewrite(cp, version, variables, dists, drop, keep=1):
     print(f"{cp}-{version}")
 
 
+def gentoo_ver(ver):
+    """26.3.0~devel -> 26.3.0_pre: Gentoo versions have no "~"."""
+    v = re.sub(r"~(devel|git[0-9a-z]*|pre[0-9]*)$", "_pre", ver)
+    v = re.sub(r"~rc([0-9]*)$", r"_rc\1", v)
+    if not re.fullmatch(r"[\d.]+(_pre|_rc\d*)?", v):
+        sys.exit(f"unexpected version {ver}")
+    return v
+
+
 def relnum(rel):
     return re.match(r"\d+", rel).group(0)
 
@@ -158,6 +169,20 @@ def main():
     if getvar(current(cp).read_text(), "COMMIT") != ref and not (ROOT / cp / f"gravity-scripts-{pv}.ebuild").exists():
         data = get(f"https://github.com/GravityLinux/scripts/archive/{ref}.tar.gz")
         rewrite(cp, pv, {"COMMIT": ref}, [dist(f"gravity-scripts-{pv}.tar.gz", data)], drop=lambda f: True)
+
+    # Flatpak graphics: Gravity's Mesa built for the Flatpak runtimes. Prefer the
+    # build from the same Mesa commit as the host drivers.
+    cp, ref = "media-libs/gravity-flatpak-graphics-bin", pins["mesa"]["ref"]
+    builds = index.get("gravity-flatpak-graphics", [])
+    tag = "gravity-flatpak-graphics(git-ref)"
+    fp = next((e for e in builds if e["provides"].get(tag) == ref), builds[0] if builds else None)
+    if fp is None:
+        print("no gravity-flatpak-graphics in COPR", file=sys.stderr)
+    elif getvar(current(cp).read_text(), "RPM") != fp["file"]:
+        if fp["provides"].get(tag) != ref:
+            print(f"{fp['file']} is from Mesa {fp['provides'].get(tag)}, host Mesa is {ref}", file=sys.stderr)
+        rewrite(cp, f"{gentoo_ver(fp['ver'])}_p{relnum(fp['rel'])}", {"RPM": fp["file"]}, [fetch_rpm(fp, sigs)],
+                drop=lambda f: True)
 
     cp, ref = "media-libs/mesa", pins["mesa"]["ref"]
     if not all(re.fullmatch(r"[0-9a-f]{40}", p["ref"]) for p in (pins["mesa"], pins["gravity-scripts"])):

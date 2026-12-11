@@ -30,6 +30,7 @@ REPACK = {
     "sys-boot/gravity-boot-bin": ["M1N1_RPM", "UBOOT_RPM"],
     "media-sound/beatdropd-bin": ["RPM"],
     "media-plugins/triforce-lv2-bin": ["RPM"],
+    "media-libs/gravity-flatpak-graphics-bin": ["RPM"],
     "sys-apps/gravity-platform-bin": ["REMIX_RPM", "AUDIO_RPM", "AVDFW_RPM", "VA_RPM", "MESACONF_RPM"],
 }
 KERNEL_PARTS = ["kernel-16k-core", "kernel-16k-modules-core", "kernel-16k-modules", "kernel-16k-modules-extra"]
