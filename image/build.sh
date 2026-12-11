@@ -122,7 +122,8 @@ build_image() {
 	local G=$WORK/out/gravity img=$BUILD/img Z S entry kv token boot_uuid root_uuid esp_id opts n
 	[[ -s $G/boot.img && -d $G/esp && -s $G/stage1.bin ]] || { echo "run tools/gravity-image.py first" >&2; exit 1; }
 	mkdir -p "$img"; find "$img" -mindepth 1 -delete
-	Z=$img/zip S=$ROOT/var/tmp/portage/img
+	# S is the same folder seen from here; in the build root it is /var/tmp/portage/img.
+	Z=$img/zip S=$BUILD/tmp/img
 	mkdir -p "$Z" "$TOP/home"
 
 	log "Gravity's boot files"
@@ -192,6 +193,8 @@ build_image() {
 	inroot mkfs.vfat -F 32 -S 4096 -s 1 -n GENTOOLOGS /var/tmp/portage/img/logs.img
 	inroot grub-editenv /var/tmp/portage/img/grub.env create
 	inroot fsck.vfat -n /var/tmp/portage/img/logs.img
+	# The same filesystem with 512-byte sectors, as the earlier images had, to compare below.
+	truncate -s 320M "$S/old.img"; inroot mkfs.vfat -F 32 -n OLDLOGS /var/tmp/portage/img/old.img >/dev/null || :
 	unmounts
 	trap - EXIT
 	local loop mnt=$img/mnt; mkdir -p "$mnt"
@@ -201,12 +204,10 @@ build_image() {
 	echo "Never started" > "$mnt/stage.txt"
 	umount "$mnt"; losetup -d "$loop"
 	echo "GENTOOLOGS mounts on a 4096-byte-sector device"
-	# The same filesystem with 512-byte sectors, as the earlier images had: record whether it mounts.
-	truncate -s 320M "$img/old.img"; "$ROOT/usr/sbin/mkfs.vfat" -F 32 -n OLDLOGS "$img/old.img" >/dev/null 2>&1 || :
-	loop=$(losetup -f --show -b 4096 "$img/old.img")
+	loop=$(losetup -f --show -b 4096 "$S/old.img")
 	if mount -t vfat -o ro "$loop" "$mnt" 2>/dev/null; then umount "$mnt"; echo "note: a 512-byte-sector FAT also mounts there"
 	else echo "a 512-byte-sector FAT does not mount on a 4096-byte-sector device: $(dmesg | grep -i fat | tail -1)"; fi
-	losetup -d "$loop"; rm -f "$img/old.img"
+	losetup -d "$loop"; rm -f "$S/old.img"
 	mv "$S/logs.img" "$Z/logs.img"
 
 	log "Boot partition"
