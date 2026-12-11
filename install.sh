@@ -7,7 +7,7 @@
 if true; then   # so nothing runs if only half of this arrives
 	set -eu
 	repo=${GENTOO_M4_REPO:-vgs499p/gentoo-m4}
-	tag=${GENTOO_M4_TAG:-}   # set by the release
+	tag=${GENTOO_M4_TAG:-v20261211.1}   # this release
 	[ "$(uname -s)" = Darwin ] || { echo "Run this in macOS." >&2; exit 1; }
 	if [ -z "$tag" ]; then
 		tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || :
