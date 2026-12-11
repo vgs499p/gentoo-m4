@@ -42,7 +42,7 @@ else
 	else
 		# Older releases: what the build log says was installed on top of the stage3.
 		job=$(gh api "repos/$repo/actions/runs/$run/jobs" --jq '.jobs[0].id')
-		gh api "repos/$repo/actions/jobs/$job/logs" > "$work/build.log"
+		curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$repo/actions/jobs/$job/logs" > "$work/build.log"
 		{
 			echo "# Packages installed by $tag's build on top of Gentoo's stage3:"
 			grep -oE 'stage3-arm64-desktop-systemd-[0-9TZ]+' "$work/build.log" | sort -u | sed 's/^/# /'
