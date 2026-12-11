@@ -86,6 +86,16 @@ jobs:
             echo '```'
             echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$tag/install.sh | sh"
             echo '```'
+            echo
+            echo "## If you used an older gravity-gentoo image"
+            echo
+            echo "Images from the older gravity-gentoo project shipped Portage's keyring (/etc/portage/gnupg) with its private key, so every install from them shares that key. Treat it as exposed and make a new one on each such install:"
+            echo
+            echo '```'
+            echo 'sudo rm -rf /etc/portage/gnupg && sudo getuto'
+            echo '```'
+            echo
+            echo "This image does not include that keyring; each computer makes its own on its first update."
           } > "$O/notes.md"
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag $kind --title "Gentoo Linux $version" \
             --notes-file "$O/notes.md" "$O/$zip" "$O/installer_data.json" "$O/SHA256SUMS" "$O/PROVENANCE.txt" "$O/compiler-probe.txt"

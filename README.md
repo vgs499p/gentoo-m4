@@ -46,6 +46,18 @@ The screen shows m1n1's text under the logo, so a start that stops early says wh
 - **Back to macOS:** hold the power button at start-up and pick macOS, or choose it in System Settings
   → Startup Disk.
 
+## If you used an older gravity-gentoo image
+
+Images from the older gravity-gentoo project shipped Portage's keyring (`/etc/portage/gnupg`) with
+its private key, so every install from them shares that key. Treat it as exposed and make a new
+one on each such install:
+
+```
+sudo rm -rf /etc/portage/gnupg && sudo getuto
+```
+
+Gentoo M4 images leave that keyring out; each computer makes its own on its first update.
+
 ## How it is built
 
 `Build image` (GitHub Actions) does all of this. Each release lists what it used in `PROVENANCE.txt`,
