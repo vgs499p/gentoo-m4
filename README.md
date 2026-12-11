@@ -1,40 +1,71 @@
-# Gentoo Linux for the MacBook Air M4
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="Gentoo Linux for the 13-inch MacBook Air M4" width="100%">
+</p>
 
-Gentoo Linux with KDE Plasma for the 13-inch MacBook Air M4 (Mac16,12). It is **unofficial and
-experimental**: neither Gentoo nor Gravity Linux makes or supports it. macOS stays installed beside it.
+<p align="center">
+  <a href="https://github.com/vgs499p/gentoo-m4/releases"><img alt="Latest build" src="https://img.shields.io/github/v/release/vgs499p/gentoo-m4?include_prereleases&label=build&color=7c6cf0"></a>
+  <a href="https://github.com/vgs499p/gentoo-m4/actions/workflows/update.yml"><img alt="Package updates" src="https://github.com/vgs499p/gentoo-m4/actions/workflows/update.yml/badge.svg"></a>
+  <img alt="Mac" src="https://img.shields.io/badge/Mac-MacBook%20Air%20M4%2013%E2%80%B3-555">
+  <img alt="Desktop" src="https://img.shields.io/badge/desktop-KDE%20Plasma%206-1d99f3">
+  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--2-informational"></a>
+</p>
 
-It starts the same way [Gravity Linux](https://gravitylinux.org) does, because that start is known to
-work on this Mac. Everything after GRUB is Gentoo: Portage, Gentoo's own binary packages, and a small
-overlay (this repository) with Gravity's kernel, boot loader, graphics driver and speaker protection.
+<p align="center">
+  Gentoo with KDE Plasma on the 13-inch MacBook Air M4 (Mac16,12), next to macOS.<br>
+  It starts the way <a href="https://gravitylinux.org">Gravity Linux</a> does; everything after GRUB is Gentoo.
+</p>
+
+> [!WARNING]
+> **Unofficial and experimental.** Neither Gentoo nor Gravity Linux makes or supports this. The first
+> builds have not been tested on a Mac yet, so keep a backup and make sure macOS starts before you try it.
+
+## At a glance
+
+| | |
+|---|---|
+| **Mac** | MacBook Air M4, 13-inch (Mac16,12 / j713) |
+| **Desktop** | KDE Plasma 6, Wayland, systemd |
+| **Packages** | Portage with Gentoo's official binary packages, plus this overlay |
+| **Kernel** | Gravity's kernel (16K pages), repackaged here each night after Gravity releases one |
+| **Boot** | m1n1 → U-Boot → GRUB, Gravity's chain, with the m1n1 text console turned on |
+| **Safety nets** | kernel fallback, previous boot loader kept, boot logs readable from macOS |
+| **Speakers** | Gravity's `beatdropd` speaker protection, unchanged |
 
 ## Install
 
-Each release's notes give its install command. That command installs that release as a whole (image,
-boot menu and first-stage boot loader). In Terminal on macOS it looks like this:
+In Terminal on macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vgs499p/gentoo-m4/vVERSION/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/vgs499p/gentoo-m4/v20261211/install.sh | sh
 ```
 
-Gravity's installer opens and asks before it changes the disk. At the end it has you restart into
-Recovery once to finish. System Integrity Protection stays on.
+That installs build `v20261211`. Each [release](https://github.com/vgs499p/gentoo-m4/releases) gives its own command.
 
-On the first start, a text screen asks for a keyboard layout, a user account, a computer name and a
-time zone, then the desktop starts. Connect to Wi-Fi in KDE, then run `sudo gravity-update`.
+1. Gravity's installer opens and asks before it changes the disk. macOS stays where it is.
+2. At the end it has you restart into Recovery once to finish. System Integrity Protection stays on.
+3. On the first start, a text screen asks for a keyboard layout, a user account, a computer name and a
+   time zone. Then KDE starts.
+4. Connect to Wi-Fi, then run `sudo gravity-update`.
 
-## Use
+## Everyday use
 
-- **Update everything:** `sudo gravity-update`. Gentoo's packages come prebuilt from Gentoo's binary
-  package server; this project's come prebuilt from this repository's `binhost` release.
-- **Install a program:** `sudo emerge NAME`
-- **Kernels:** `gravity-kernel list` shows them. A new kernel gets one try: if the Mac does not start
-  with it, the next start goes back to the previous kernel by itself and names the failed one in
-  `/var/lib/gravity-gentoo/failed-kernel`. The built-in keyboard does not work in the boot menu, so this
-  needs no keys; with a USB keyboard you can also pick any kernel there.
-- **Boot logs:** every start writes to a small `GENTOOLOGS` partition that Linux and macOS can both
-  read. In Linux, `sudo mount /boot/logs`. From macOS, run
-  `curl -fsSL https://raw.githubusercontent.com/vgs499p/gentoo-m4/main/read-logs.sh | bash`: it copies
-  the logs to your home folder and says how far the last start got.
+| To | Run |
+|---|---|
+| Update everything | `sudo gravity-update` |
+| Install a program | `sudo emerge NAME` |
+| See installed kernels | `gravity-kernel list` |
+| Read boot logs in Linux | `sudo mount /boot/logs` |
+| Read boot logs from macOS | `curl -fsSL https://raw.githubusercontent.com/vgs499p/gentoo-m4/main/read-logs.sh \| bash` |
+
+- **Updates:** Gentoo's packages come prebuilt from Gentoo. This project's (kernel, boot loader,
+  graphics, audio) come prebuilt from this repository's `binhost` release, rebuilt each night when
+  Gravity releases something new.
+- **New kernels get one try.** If the Mac does not start with it, the next start goes back to the
+  previous kernel by itself and names the failed one in `/var/lib/gravity-gentoo/failed-kernel`.
+  The built-in keyboard does not work in the boot menu, so this needs no keys; with a USB keyboard you
+  can also pick any kernel there.
+- **Boot logs:** every start writes to a small `GENTOOLOGS` partition. The macOS script copies the logs
+  to your home folder and says how far the last start got.
 
 ## If it does not start
 
@@ -46,19 +77,21 @@ The screen shows m1n1's text under the logo, so a start that stops early says wh
 - **Back to macOS:** hold the power button at start-up and pick macOS, or choose it in System Settings
   → Startup Disk.
 
-## If you used an older gravity-gentoo image
-
-Images from the older gravity-gentoo project shipped Portage's keyring (`/etc/portage/gnupg`) with
-its private key, so every install from them shares that key. Treat it as exposed and make a new
-one on each such install:
-
-```
-sudo rm -rf /etc/portage/gnupg && sudo getuto
-```
-
-Gentoo M4 images leave that keyring out; each computer makes its own on its first update.
+> [!IMPORTANT]
+> **Used an older gravity-gentoo image?** Those images shipped Portage's keyring
+> (`/etc/portage/gnupg`) with its private key, so every install from them shares that key. Treat it as
+> exposed and make a new one on each such install:
+>
+> ```sh
+> sudo rm -rf /etc/portage/gnupg && sudo getuto
+> ```
+>
+> Gentoo M4 images leave that keyring out; each computer makes its own on its first update.
 
 ## How it is built
+
+<details>
+<summary><b>Boot chain and image</b></summary>
 
 `Build image` (GitHub Actions) does all of this. Each release lists what it used in `PROVENANCE.txt`,
 with checksums in `SHA256SUMS`.
@@ -80,7 +113,10 @@ with checksums in `SHA256SUMS`.
 - **Speaker protection:** Gravity's `beatdropd`, ALSA UCM files and microphone plugin, unchanged.
   The kernel's speaker limits are left alone.
 
-### Portage settings, and why
+</details>
+
+<details>
+<summary><b>Portage settings, and why</b></summary>
 
 - **Masks:** one. `media-libs/mesa::gentoo` is masked because M4 graphics need Gravity's Mesa.
 - **Licences, keywords, autounmask:** Gentoo's defaults. Nothing is unmasked or accepted in bulk.
@@ -92,11 +128,16 @@ with checksums in `SHA256SUMS`.
 - **USE flags:** five, in `/etc/portage/package.use/gravity`, each needed by the hardware or Gravity's
   drivers.
 
-### Other Macs (experimental)
+</details>
+
+<details>
+<summary><b>Other Macs (experimental)</b></summary>
 
 `Build image` can target other M4 Macs and the MacBook Neo. Those builds are untested, and so is speaker
 protection on them. Fork this repository, run the workflow for your Mac, and run its release's install
 command.
+
+</details>
 
 ## Credits
 
