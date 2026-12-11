@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/vgs499p/gentoo-m4/releases"><img alt="Latest build" src="https://img.shields.io/github/v/release/vgs499p/gentoo-m4?include_prereleases&label=build&color=7c6cf0"></a>
   <a href="https://github.com/vgs499p/gentoo-m4/actions/workflows/update.yml"><img alt="Package updates" src="https://github.com/vgs499p/gentoo-m4/actions/workflows/update.yml/badge.svg"></a>
-  <img alt="Macs" src="https://img.shields.io/badge/Macs-M1%20to%20M5-555">
+  <img alt="Macs" src="https://img.shields.io/badge/Macs-M4%20family%20%2B%20MacBook%20Neo-555">
   <img alt="Desktop" src="https://img.shields.io/badge/desktop-KDE%20Plasma%206-1d99f3">
   <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-MIT%20%2B%20GPL--2-informational"></a>
 </p>
@@ -23,7 +23,7 @@
 
 | | |
 |---|---|
-| **Macs** | Every Mac that Gravity Linux's own KDE image supports, from M1 to M5 |
+| **Macs** | The Macs Gravity Linux's own KDE image supports: the M4 family and the MacBook Neo |
 | **Desktop** | KDE Plasma 6, Wayland, systemd |
 | **Packages** | Portage with Gentoo's official binary packages, plus this overlay |
 | **Kernel** | Gravity's kernel (16K pages), repackaged here each night after Gravity releases one |
@@ -34,20 +34,18 @@
 
 ## Macs
 
-One image covers all of these. Gravity's kernel carries device trees for each, and the installer
-offers the image on the Macs Gravity's own image lists.
+One image covers every Mac that Gravity Linux's KDE image lists and Gravity's kernel has a device
+tree for. The installer offers it only on these.
 
 | Chip | Macs |
 |---|---|
-| **M1** | MacBook Air, MacBook Pro 13-inch, Mac mini, iMac 24-inch |
-| **M1 Pro, Max, Ultra** | MacBook Pro 14 and 16-inch, Mac Studio |
-| **M2** | MacBook Air 13 and 15-inch, MacBook Pro 13-inch, Mac mini |
-| **M2 Pro, Max, Ultra** | MacBook Pro 14 and 16-inch, Mac mini, Mac Studio, Mac Pro |
-| **M3** | MacBook Air 13 and 15-inch, MacBook Pro 14-inch, iMac 24-inch |
-| **M3 Pro, Max, Ultra** | MacBook Pro 14 and 16-inch, Mac Studio |
-| **M4** | MacBook Air 13 and 15-inch, MacBook Pro 14-inch, Mac mini, iMac 24-inch |
-| **M4 Pro, Max** | MacBook Pro 14 and 16-inch, Mac mini |
-| **M5, A18 Pro** | MacBook Air 13-inch (M5), MacBook Neo |
+| **M4** | MacBook Air 13 and 15-inch, MacBook Pro 14-inch, Mac mini |
+| **M4 Pro** | MacBook Pro 14 and 16-inch, Mac mini |
+| **M4 Max** | MacBook Pro 14 and 16-inch |
+| **A18 Pro** | MacBook Neo |
+
+Gravity also lists a Mac Studio (board j575c) that its kernel has no device tree for yet, so this
+image leaves it out until the kernel does.
 
 ## What is in it
 
@@ -62,8 +60,8 @@ offers the image on the Macs Gravity's own image lists.
 - **Boot logs:** every start writes how far it got to a small `GENTOOLOGS` partition that both Linux
   and macOS can read. `read-logs.sh` in this repository copies them out from macOS.
 - **Compiler options:** prebuilt packages are generic arm64. For what is compiled on the Mac,
-  `gravity-cpuflags` picks options by chip: M1 gets `armv8.5-a`, because it lacks the BF16 and Int8
-  matrix instructions that `armv8.6-a` allows; M2 and later get `armv8.6-a` with their own tuning.
+  `gravity-cpuflags` sets `-march=armv8.6-a+crypto+sha3+fp16fml` with tuning for the Mac's chip.
+  The image itself ships options every Apple silicon chip can run.
 - **Portage settings:** one mask (`media-libs/mesa::gentoo`, because these Macs need Gravity's Mesa),
   five USE flags the hardware needs, and Gentoo's defaults for licences, keywords and autounmask.
 
