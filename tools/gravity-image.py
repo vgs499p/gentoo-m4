@@ -65,7 +65,7 @@ open(os.path.join(g, "stage1.bin"), "wb").write(stage1)
 
 esp = next(p for p in os_["partitions"] if p.get("type") == "EFI")
 info = {"name": os_["name"], "package": pkg, "volume_id": esp["volume_id"],
-        "supported_fw": os_.get("supported_fw"), "stage1_sha256": want,
+        "supported_fw": os_.get("supported_fw"), "supported_boards": os_.get("supported_boards"), "stage1_sha256": want,
         "boot_img_sha256": hashlib.sha256(open(os.path.join(g, "boot.img"), "rb").read()).hexdigest()}
 json.dump(info, open(os.path.join(g, "info.json"), "w"), indent=1)
 print(json.dumps(info, indent=1))

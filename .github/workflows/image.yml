@@ -10,6 +10,7 @@ on:
         type: choice
         options:
           - j713 (MacBook Air 13-inch, M4)
+          - all (every Mac Gravity supports, untested)
           - j715 (MacBook Air 15-inch, M4)
           - j604 (MacBook Pro 14-inch, M4)
           - j614s (MacBook Pro 14-inch, M4 Pro)
@@ -38,8 +39,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Gravity's boot files
         run: python3 tools/gravity-image.py out
-      - name: Compiler options for M4
-        # Evidence for make.conf: what this stage3's GCC accepts and turns on for M4.
+      - name: Compiler options for M1 to M4
+        # Evidence for make.conf: what this stage3's GCC accepts and turns on for M1 to M4.
         run: |
           docker run --rm -v "$PWD:/work:ro" gentoo/stage3:arm64-desktop-systemd bash /work/tools/cpu-probe.sh | tee out/compiler-probe.txt
       - name: Build
@@ -59,7 +60,7 @@ jobs:
           test "$(stat -c %s "$O/$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
           cp out/compiler-probe.txt "$O/"
           {
-            echo "Gentoo Linux for Apple M4 Macs, $tag (${MODEL:-j713})"
+            echo "Gentoo Linux for Apple silicon Macs, $tag (${MODEL:-j713})"
             echo "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from commit $GITHUB_SHA"
             echo "Gravity image whose boot files were used:"; cat out/gravity/info.json; echo
             echo "First stage (boot/m1n1.bin in this tag): Gravity's, with m1n1's screen text turned on (4 bytes)"
@@ -79,7 +80,7 @@ jobs:
           git push origin "refs/tags/$tag"
           kind=--prerelease; if [ "$FORK" = true ]; then kind=--latest; fi
           {
-            echo "Experimental build of Gentoo Linux for the 13-inch MacBook Air M4 (${MODEL:-j713}). Unofficial; not made or supported by Gentoo or Gravity Linux."
+            if [ "${MODEL%% *}" = all ]; then echo "Experimental build of Gentoo Linux for every Mac that Gravity Linux supports. Tested only on the 13-inch MacBook Air M4. Unofficial; not made or supported by Gentoo or Gravity Linux."; else echo "Experimental build of Gentoo Linux for the ${MODEL:-j713 (MacBook Air 13-inch, M4)}. Unofficial; not made or supported by Gentoo or Gravity Linux."; fi
             echo
             echo "Install from macOS (Gravity's installer asks before it changes the disk):"
             echo

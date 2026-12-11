@@ -133,9 +133,19 @@ with checksums in `SHA256SUMS`.
 <details>
 <summary><b>Other Macs (experimental)</b></summary>
 
-`Build image` can target other M4 Macs and the MacBook Neo. Those builds are untested, and so is speaker
-protection on them. Fork this repository, run the workflow for your Mac, and run its release's install
-command.
+Gravity's kernel and boot files already carry device trees for every Mac from M1 to M5, so one
+image can serve them all. Run `Build image` with **all** to make that image: its catalog lists the
+same Macs as Gravity's own KDE image, and Gravity's installer offers it only on those. Releases built
+this way end in `-all-experimental`.
+
+- **Tested:** only the 13-inch MacBook Air M4. Everything else is untested.
+- **Compiler options:** the image ships options every chip can run (M1). On the first start,
+  `gravity-cpuflags` sets the ones for that Mac's chip; M1 gets no `armv8.6-a`, because it lacks the
+  BF16 and Int8 matrix instructions that `armv8.6-a` allows.
+- **Speakers:** Gravity's `beatdropd` keeps speakers it has no settings for turned off. That is the
+  safe outcome, and this project does not change it.
+
+`Build image` can also make an image for one other Mac by its board name. Those builds are untested too.
 
 </details>
 

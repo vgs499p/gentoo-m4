@@ -52,7 +52,7 @@ while :; do
 done
 until passwd "$user"; do echo "Try again."; done
 
-ask "Computer name" gentoo-air
+ask "Computer name" gentoo-mac
 if [[ $REPLY =~ ^[A-Za-z0-9-]{1,63}$ ]]; then echo "$REPLY" > /etc/hostname; hostname "$REPLY"; fi
 
 while :; do
@@ -61,6 +61,9 @@ while :; do
 	echo "Unknown time zone."
 done
 ln -sfn "../usr/share/zoneinfo/$REPLY" /etc/localtime
+
+# This Mac's own compiler options, for anything compiled here.
+gravity-cpuflags || :
 
 : > "$DONE"; sync
 clear

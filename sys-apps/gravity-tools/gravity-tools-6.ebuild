@@ -4,7 +4,7 @@ EAPI=8
 
 inherit systemd
 
-DESCRIPTION="Kernel installation, updates, boot logs and first-boot setup for Gentoo on Apple M4 Macs"
+DESCRIPTION="Kernel installation, updates, boot logs and first-boot setup for Gentoo on Apple silicon Macs"
 HOMEPAGE="https://github.com/vgs499p/gentoo-m4"
 S="${WORKDIR}"
 
@@ -25,7 +25,7 @@ RDEPEND="
 src_unpack() { :; }
 
 src_install() {
-	dosbin "${FILESDIR}"/gravity-{kernel,update,setup} "${FILESDIR}"/gentoo-logs
+	dosbin "${FILESDIR}"/gravity-{kernel,update,setup,cpuflags} "${FILESDIR}"/gentoo-logs
 	systemd_dounit "${FILESDIR}"/gravity-{setup,zram,update-check}.service "${FILESDIR}"/gentoo-{logs,boot-ok}.service
 	insinto /usr/lib/gravity-gentoo
 	doins "${FILESDIR}"/logs-initrd.{sh,service}

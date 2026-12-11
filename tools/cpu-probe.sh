@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run in the Gentoo stage3 the image is built from. Prints what its GCC
-# accepts for the M4 and which CPU features each choice turns on, so the
+# accepts for M1 to M4 and which CPU features each choice turns on, so the
 # compiler options in make.conf rest on evidence. It only compiles empty files.
 set -u
 gcc --version | head -1
@@ -22,7 +22,9 @@ try -march=armv9.2-a
 try -march=armv8.7-a
 try -march=armv8.6-a+crypto+sha3+fp16fml
 try -march=armv8.6-a+crypto+sha3+fp16fml -mtune=apple-m4
-try -march=armv8.6-a+crypto+sha3+fp16fml -mtune=apple-m1
+try -march=armv8.6-a+crypto+sha3+fp16fml -mtune=apple-m3
+try -march=armv8.6-a+crypto+sha3+fp16fml -mtune=apple-m2
+try -march=armv8.5-a+crypto+sha3+fp16fml -mtune=apple-m1
 echo
 echo "gcc -mcpu=apple-m4 selects:"
 gcc -mcpu=apple-m4 -Q --help=target 2>/dev/null | grep -E '^\s+-m(arch|cpu|tune)=' || echo "    (not supported)"

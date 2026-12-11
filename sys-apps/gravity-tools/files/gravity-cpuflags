@@ -1,0 +1,29 @@
+#!/bin/bash
+# gravity-cpuflags        set make.conf's compiler options for this Mac's chip
+# gravity-cpuflags --show print them without changing anything
+#
+# One image serves Macs from M1 to M5, so it ships options that every one of
+# them can run, and first-boot setup sets the chip's own here. Evidence (GCC
+# 16.2, compiler-probe.txt in each release): M1 has no BF16 or Int8 matrix
+# instructions, so -march=armv8.6-a code can crash there; M2 and later have
+# both. -mtune only changes scheduling. Gentoo's and this project's prebuilt
+# packages are generic arm64 and are not affected.
+set -euo pipefail
+CONF=/etc/portage/make.conf
+soc=$(tr '\0' '\n' < /proc/device-tree/compatible 2>/dev/null | grep -m1 -oE '^apple,t[0-9]+$' | cut -d, -f2 || :)
+base="-march=armv8.6-a+crypto+sha3+fp16fml"
+case $soc in
+	t8103|t6000|t6001|t6002) flags="-march=armv8.5-a+crypto+sha3+fp16fml -mtune=apple-m1" ;;   # M1
+	t8112|t6020|t6021|t6022) flags="$base -mtune=apple-m2" ;;                                    # M2
+	t8122|t6030|t6031|t6032|t6034) flags="$base -mtune=apple-m3" ;;                              # M3
+	t8132|t6040|t6041|t8140|t8142) flags="$base -mtune=apple-m4" ;;                              # M4, A18 Pro, M5
+	*) echo "Unknown chip '${soc:-none}': leaving $CONF as it is." >&2; exit 0 ;;
+esac
+line="COMMON_FLAGS=\"-O2 -pipe $flags\""
+# Big C++ files need up to 2 GB per compiler.
+jobs=$(awk -v n="$(nproc)" '/MemTotal/ {j=int($2/2000000); print (j<1?1:(j<n?j:n))}' /proc/meminfo)
+if [[ ${1:-} == --show ]]; then echo "$soc: $line MAKEOPTS=-j$jobs"; exit 0; fi
+[[ $EUID == 0 ]] || exec sudo "$0" "$@"
+grep -q '^COMMON_FLAGS=' "$CONF" || { echo "No COMMON_FLAGS line in $CONF: leaving it alone." >&2; exit 0; }
+sed -i -e "s|^COMMON_FLAGS=.*|$line|" -e "s|^MAKEOPTS=.*|MAKEOPTS=\"-j$jobs\"|" "$CONF"
+echo "$soc: $line MAKEOPTS=-j$jobs"

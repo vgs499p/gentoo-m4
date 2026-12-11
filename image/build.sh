@@ -12,8 +12,9 @@ OUT=${OUT:-/out}
 REPO=${GITHUB_REPOSITORY:-vgs499p/gentoo-m4}
 VERSION=${VERSION:-$(date -u +%Y%m%d)}
 # The Mac to build for. Only j713, the 13-inch MacBook Air M4, is tested.
+# "all" makes one image for every Mac that Gravity's own KDE image supports.
 BOARD=${BOARD:-j713}
-[[ $BOARD =~ ^j[0-9]+[a-z]?$ ]] || { echo "bad model: $BOARD" >&2; exit 1; }
+[[ $BOARD =~ ^j[0-9]+[a-z]?$ || $BOARD == all ]] || { echo "bad model: $BOARD" >&2; exit 1; }
 [[ $BOARD == j713 ]] || VERSION+=-$BOARD-experimental
 MIRROR=https://distfiles.gentoo.org/releases/arm64/autobuilds
 TOP=$BUILD/top
@@ -150,7 +151,10 @@ build_image() {
 		echo "the kernel package is $(ls "$ROOT/usr/lib/modules"), Gravity's image has $kv: bump sys-kernel/gravity-kernel-bin" >&2; exit 1; }
 	cmp "$ROOT/usr/lib/modules/$kv/vmlinuz" <(dfs "cat /vmlinuz-$kv" "$img/gravity-boot.img") ||
 		{ echo "kernel $kv here is not the one in Gravity's image" >&2; exit 1; }
-	compgen -G "$ROOT/usr/lib/modules/$kv/dtb/apple/*-$BOARD.dtb" >/dev/null || { echo "the kernel does not support $BOARD" >&2; exit 1; }
+	local b
+	for b in $( [[ $BOARD == all ]] && python3 -c 'import json,sys; print(*(json.load(open(sys.argv[1])).get("supported_boards") or ["j713"]))' "$G/info.json" || echo "$BOARD"); do
+		compgen -G "$ROOT/usr/lib/modules/$kv/dtb/apple/*-$b.dtb" >/dev/null || { echo "the kernel does not support $b" >&2; exit 1; }
+	done
 	opts="idle=nop arm64.nowfxt appledrm.hdmi_audio=1 root=UUID=$root_uuid rootflags=subvol=root rw selinux=0"
 
 	log "Settings"
@@ -296,9 +300,10 @@ build_image() {
 
 	log "Package"
 	mkdir -p "$OUT"
-	python3 - "$Z" "$OUT" "$REPO" "$VERSION" "$esp_id" "$BOARD" <<-'P'
+	python3 - "$Z" "$OUT" "$REPO" "$VERSION" "$esp_id" "$BOARD" "$G/info.json" <<-'P'
 		import json, os, sys, zipfile
-		src, out, repo, version, esp_id, board = sys.argv[1:]
+		src, out, repo, version, esp_id, board, info = sys.argv[1:]
+		gravity = json.load(open(info))
 		name = f"gentoo-m4-{version}.zip"
 		with zipfile.ZipFile(f"{out}/{name}", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
 		    for d, dirs, files in os.walk(src):
@@ -312,11 +317,14 @@ build_image() {
 		    "name": f"Gentoo Linux KDE, unofficial ({version})", "default_os_name": "Gentoo Linux",
 		    "boot_object": "m1n1.bin", "next_object": "m1n1/boot.bin",
 		    "package": f"https://github.com/{repo}/releases/download/v{version}/{name}",
-		    "supported_fw": ["26.6.2"], "supported_boards": [board], "extras": [],
+		    # Firmware and Macs as Gravity's own image lists them; "all" keeps every Mac it supports.
+		    "supported_fw": gravity.get("supported_fw") or ["26.6.2"], "extras": [],
 		    "partitions": [
 		        {"name": "EFI", "type": "EFI", "size": "524288000B", "format": "fat", "volume_id": esp_id,
 		         "copy_firmware": True, "copy_installer_data": True, "source": "esp"},
 		        L("Boot", "boot.img"), L("Logs", "logs.img"), L("Root", "root.img", expand=True)]}
+		boards = gravity.get("supported_boards") if board == "all" else [board]
+		if boards: entry["supported_boards"] = boards
 		json.dump({"os_list": [entry]}, open(f"{out}/installer_data.json", "w"), indent=2)
 	P
 	ls -l "$OUT" "$Z"
