@@ -36,6 +36,11 @@ src_install() {
 	rm -f "${ED}"/usr/lib/modules/${KV_FULL}/{build,source} || die
 	[[ -s ${ED}/usr/lib/modules/${KV_FULL}/vmlinuz ]] || die "no kernel"
 	[[ -s ${ED}/usr/lib/modules/${KV_FULL}/dtb/apple/t8132-j713.dtb ]] || die "no MacBook Air M4 device tree"
+	# The licence texts travel with the binaries.
+	if [[ -d usr/share/licenses ]]; then
+		insinto /usr/share
+		doins -r usr/share/licenses
+	fi
 }
 
 pkg_postinst() {

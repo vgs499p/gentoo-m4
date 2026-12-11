@@ -49,6 +49,11 @@ src_install() {
 	doins usr/lib64/m1n1/m1n1.bin usr/share/uboot/apple_m1/u-boot-nodtb.bin
 	insinto /etc
 	doins etc/m1n1.conf
+	# The licence texts travel with the binaries.
+	if [[ -d usr/share/licenses ]]; then
+		insinto /usr/share
+		doins -r usr/share/licenses
+	fi
 }
 
 pkg_postinst() {

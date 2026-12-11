@@ -25,4 +25,9 @@ src_install() {
 	insinto /usr/lib64/lv2
 	doins -r usr/lib64/lv2/triforce.lv2
 	fperms +x /usr/lib64/lv2/triforce.lv2/triforce.so
+	# The licence texts travel with the binaries.
+	if [[ -d usr/share/licenses ]]; then
+		insinto /usr/share
+		doins -r usr/share/licenses
+	fi
 }

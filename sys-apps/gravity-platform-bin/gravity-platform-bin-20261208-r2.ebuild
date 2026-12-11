@@ -40,7 +40,8 @@ src_install() {
 	# Fedora-only pieces: the dnf-based extras installer and swap tool.
 	rm -rf usr/lib/systemd/system/gravity-extras-firstboot.service \
 		usr/libexec/gravity-remix-scripts/{install-extras,setup-swap}.sh \
-		usr/share/gravity-remix-scripts usr/lib/.build-id usr/share/{doc,licenses} || die
+		usr/share/gravity-remix-scripts usr/lib/.build-id usr/share/doc || die
+	# usr/share/licenses stays: the licence texts must travel with the binaries.
 	dodir /usr/lib64/va/drivers
 	mv usr/lib64/dri/asahi_drv_video.so "${ED}"/usr/lib64/va/drivers/ || die
 	rm -rf usr/lib64 || die

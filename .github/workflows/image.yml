@@ -66,7 +66,7 @@ jobs:
             echo "First stage (boot/m1n1.bin in this tag): Gravity's, with m1n1's screen text turned on (4 bytes)"
             cat "$O/boot/m1n1.bin.sha256"
           } > "$O/PROVENANCE.txt"
-          (cd "$O" && sha256sum "$zip" installer_data.json PROVENANCE.txt compiler-probe.txt > SHA256SUMS)
+          (cd "$O" && sha256sum "$zip" installer_data.json PROVENANCE.txt compiler-probe.txt packages.txt > SHA256SUMS)
           # The tag's own commit: this commit plus its first stage and an install.sh that names it.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -80,7 +80,7 @@ jobs:
           git push origin "refs/tags/$tag"
           kind=--prerelease; if [ "$FORK" = true ]; then kind=--latest; fi
           {
-            if [ "${MODEL:-all}" = "${MODEL#all}" ] && [ -n "$MODEL" ]; then echo "Experimental build of Gentoo Linux for the $MODEL only. Unofficial; not made or supported by Gentoo or Gravity Linux."; else echo "Experimental build of Gentoo Linux for every Mac that Gravity Linux supports. Not yet tested on hardware. Unofficial; not made or supported by Gentoo or Gravity Linux."; fi
+            if [ "${MODEL:-all}" = "${MODEL#all}" ] && [ -n "$MODEL" ]; then echo "Experimental build of Gentoo Linux for the $MODEL only. Unofficial; not made or supported by Gentoo or Gravity Linux."; else echo "Experimental build of Gentoo Linux for every Mac that Gravity Linux supports. Tested only on the 13-inch MacBook Air M4 (Mac16,12). Unofficial; not made or supported by Gentoo or Gravity Linux."; fi
             echo
             echo "Install from macOS (Gravity's installer asks before it changes the disk):"
             echo
@@ -97,6 +97,12 @@ jobs:
             echo '```'
             echo
             echo "This image does not include that keyring; each computer makes its own on its first update."
+            echo
+            echo "## Source code"
+            echo
+            echo "SOURCES.txt says where the source of every binary in this release is. The source packages of the Gravity Linux parts (kernel, boot loaders, speaker service) are attached here; packages.txt lists every package in the image."
           } > "$O/notes.md"
           gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag $kind --title "Gentoo Linux $version" \
-            --notes-file "$O/notes.md" "$O/$zip" "$O/installer_data.json" "$O/SHA256SUMS" "$O/PROVENANCE.txt" "$O/compiler-probe.txt"
+            --notes-file "$O/notes.md" "$O/$zip" "$O/installer_data.json" "$O/SHA256SUMS" "$O/PROVENANCE.txt" "$O/compiler-probe.txt" "$O/packages.txt"
+      - name: Attach source code
+        run: tools/release-sources.sh "v$(cd "$RUNNER_TEMP/out" && ls gentoo-m4-*.zip | sed 's/^gentoo-m4-//; s/\.zip$//')" "$PWD/out/gravity/esp"

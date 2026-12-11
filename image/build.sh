@@ -299,6 +299,8 @@ build_image() {
 	fi
 	[[ -L $ROOT/etc/portage/make.profile ]] || { echo "Portage's profile link is missing" >&2; exit 1; }
 	du -sm "$ROOT" | cut -f1 | xargs echo "installed size (MiB):"
+	# Every package and version in the image, for the release's source notice.
+	mkdir -p "$OUT"; (cd "$ROOT/var/db/pkg" && printf '%s\n' */*) | sort > "$OUT/packages.txt"
 	# The target's own btrfs-progs: this container has none. Left uncompressed
 	# here because deflating the whole image in the zip is far smaller.
 	LD_LIBRARY_PATH=$ROOT/usr/lib64 "$ROOT/usr/bin/mkfs.btrfs" -q -U "$root_uuid" -L gentoo \

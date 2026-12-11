@@ -27,7 +27,8 @@ RDEPEND="
 QA_PREBUILT="*"
 
 src_install() {
-	rm -rf usr/lib/.build-id usr/share/{doc,licenses} || die
+	# Keep usr/share/licenses: the licence texts must travel with the binaries.
+	rm -rf usr/lib/.build-id usr/share/doc || die
 	cp -a usr "${ED}"/ || die
 	keepdir /var/lib/beatdropd
 }
