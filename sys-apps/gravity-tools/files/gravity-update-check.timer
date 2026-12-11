@@ -2,7 +2,7 @@
 Description=Daily check for new Gentoo Linux packages
 
 [Timer]
-OnBootSec=10min
+OnBootSec=3min
 OnUnitActiveSec=1d
 RandomizedDelaySec=30min
 

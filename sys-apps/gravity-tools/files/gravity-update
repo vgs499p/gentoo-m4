@@ -1,7 +1,8 @@
 #!/bin/bash
 # gravity-update          update everything (Gentoo + Gravity kernel, graphics, boot files)
 # gravity-update --boot   only the Gravity packages
-# gravity-update --check  sync the Gravity repository and record pending updates
+# gravity-update --check  fetch Gentoo's package list if it is missing, sync the Gravity
+#                         repository and record pending updates
 set -euo pipefail
 
 PKGS=(sys-kernel/gravity-kernel-bin sys-boot/gravity-boot-bin sys-apps/gravity-scripts
@@ -10,7 +11,13 @@ STATE=/var/lib/gravity-gentoo
 [[ $EUID == 0 ]] || exec sudo "$0" "$@"
 
 if [[ ${1:-} == --check ]]; then
-	[[ -d /var/db/repos/gentoo/metadata ]] || exit 0
+	# The image ships without Gentoo's package list, so emerge cannot work until
+	# it is fetched. Fetch it as soon as the Mac is online; fail so the
+	# service tries again later if it is not.
+	if [[ ! -d /var/db/repos/gentoo/metadata ]]; then
+		[[ -d /etc/portage/gnupg ]] || getuto >/dev/null
+		emerge-webrsync -q || exit 1
+	fi
 	emaint sync -r gravity >/dev/null
 	: > "$STATE/pending.new"
 	for p in "${PKGS[@]}"; do

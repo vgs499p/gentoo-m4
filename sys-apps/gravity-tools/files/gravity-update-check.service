@@ -7,3 +7,6 @@ Wants=network-online.target
 Type=oneshot
 ExecStart=/usr/sbin/gravity-update --check
 Nice=19
+# Until the first package list arrives (no network yet), try again.
+Restart=on-failure
+RestartSec=10min
