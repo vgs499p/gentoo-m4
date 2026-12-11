@@ -151,10 +151,16 @@ build_image() {
 		echo "the kernel package is $(ls "$ROOT/usr/lib/modules"), Gravity's image has $kv: bump sys-kernel/gravity-kernel-bin" >&2; exit 1; }
 	cmp "$ROOT/usr/lib/modules/$kv/vmlinuz" <(dfs "cat /vmlinuz-$kv" "$img/gravity-boot.img") ||
 		{ echo "kernel $kv here is not the one in Gravity's image" >&2; exit 1; }
-	local b
+	# The Macs this image is for: Gravity's own list for "all", less any Mac whose
+	# device tree the kernel lacks (the installer must not offer it there).
+	local b boards=()
 	for b in $( [[ $BOARD == all ]] && python3 -c 'import json,sys; print(*(json.load(open(sys.argv[1])).get("supported_boards") or ["j713"]))' "$G/info.json" || echo "$BOARD"); do
-		compgen -G "$ROOT/usr/lib/modules/$kv/dtb/apple/*-$b.dtb" >/dev/null || { echo "the kernel does not support $b" >&2; exit 1; }
+		if compgen -G "$ROOT/usr/lib/modules/$kv/dtb/apple/*-$b.dtb" >/dev/null; then boards+=("$b")
+		elif [[ $BOARD == all ]]; then echo "left out: Gravity lists $b, but its kernel has no device tree for it"
+		else echo "the kernel does not support $b" >&2; exit 1; fi
 	done
+	[[ $BOARD != all || " ${boards[*]} " == *" j713 "* ]] || { echo "the kernel does not support j713" >&2; exit 1; }
+	echo "Macs: ${boards[*]}"; echo "${boards[*]}" > "$img/boards.txt"
 	opts="idle=nop arm64.nowfxt appledrm.hdmi_audio=1 root=UUID=$root_uuid rootflags=subvol=root rw selinux=0"
 
 	log "Settings"
@@ -300,9 +306,9 @@ build_image() {
 
 	log "Package"
 	mkdir -p "$OUT"
-	python3 - "$Z" "$OUT" "$REPO" "$VERSION" "$esp_id" "$BOARD" "$G/info.json" <<-'P'
+	python3 - "$Z" "$OUT" "$REPO" "$VERSION" "$esp_id" "$img/boards.txt" "$G/info.json" <<-'P'
 		import json, os, sys, zipfile
-		src, out, repo, version, esp_id, board, info = sys.argv[1:]
+		src, out, repo, version, esp_id, boards, info = sys.argv[1:]
 		gravity = json.load(open(info))
 		name = f"gentoo-m4-{version}.zip"
 		with zipfile.ZipFile(f"{out}/{name}", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -323,8 +329,7 @@ build_image() {
 		        {"name": "EFI", "type": "EFI", "size": "524288000B", "format": "fat", "volume_id": esp_id,
 		         "copy_firmware": True, "copy_installer_data": True, "source": "esp"},
 		        L("Boot", "boot.img"), L("Logs", "logs.img"), L("Root", "root.img", expand=True)]}
-		boards = gravity.get("supported_boards") if board == "all" else [board]
-		if boards: entry["supported_boards"] = boards
+		entry["supported_boards"] = open(boards).read().split()
 		json.dump({"os_list": [entry]}, open(f"{out}/installer_data.json", "w"), indent=2)
 	P
 	ls -l "$OUT" "$Z"
