@@ -297,12 +297,19 @@ build_image() {
 	if grep -rlE "BEGIN .*PRIVATE KEY" "$ROOT/etc" "$ROOT/root" || find "$ROOT" -xdev -path "*private-keys-v1.d/*" | grep .; then
 		echo "private keys in the image" >&2; exit 1
 	fi
+	[[ -L $ROOT/etc/portage/make.profile ]] || { echo "Portage's profile link is missing" >&2; exit 1; }
 	du -sm "$ROOT" | cut -f1 | xargs echo "installed size (MiB):"
 	# The target's own btrfs-progs: this container has none. Left uncompressed
 	# here because deflating the whole image in the zip is far smaller.
 	LD_LIBRARY_PATH=$ROOT/usr/lib64 "$ROOT/usr/bin/mkfs.btrfs" -q -U "$root_uuid" -L gentoo \
 		--rootdir "$TOP" --subvol rw:root --subvol rw:home --shrink "$Z/root.img"
 	truncate -s %16384 "$Z/root.img"
+	# Check the finished file system, not only the folder it was made from.
+	loop=$(losetup -f --show "$Z/root.img"); mkdir -p "$S/rootchk"
+	mount -o ro,subvol=root "$loop" "$S/rootchk"
+	ls -la "$S/rootchk/etc/portage/make.profile"
+	if [[ ! -L $S/rootchk/etc/portage/make.profile ]]; then umount "$S/rootchk"; losetup -d "$loop"; echo "root.img lost Portage's profile link" >&2; exit 1; fi
+	umount "$S/rootchk"; losetup -d "$loop"
 
 	log "Package"
 	mkdir -p "$OUT"

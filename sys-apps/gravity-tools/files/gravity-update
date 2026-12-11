@@ -31,6 +31,10 @@ done
 [[ -d /etc/portage/gnupg ]] || getuto
 # Fetch the package list as a signed snapshot first.
 [[ -d /var/db/repos/gentoo/metadata ]] || emerge-webrsync
+# The image's profile link: put it back if it is missing or leads nowhere.
+# A profile you chose yourself is left alone.
+[[ -e /etc/portage/make.profile/parent ]] ||
+	eselect profile set default/linux/arm64/23.0/desktop/plasma/systemd
 emaint sync -a
 if [[ ${1:-} == --boot ]]; then
 	emerge --update --oneshot "${PKGS[@]}"
