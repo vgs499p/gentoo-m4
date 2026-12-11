@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the kernel that just started, now that it started fine
+After=multi-user.target
+ConditionPathExists=/etc/kernel/entry-token
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/gravity-kernel boot-ok
+[Install]
+WantedBy=multi-user.target

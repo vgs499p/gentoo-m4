@@ -3,7 +3,8 @@
 
 EAPI=8
 
-inherit rpm
+PYTHON_COMPAT=( python3_{12..15} )
+inherit python-any-r1 rpm
 
 M1N1_RPM="gravity-bootloader-1.6.1-117.gravity.fc44.noarch.rpm"
 UBOOT_RPM="uboot-images-armv8-2026.07-209.gravity.fc44.noarch.rpm"
@@ -19,10 +20,14 @@ SLOT="0"
 KEYWORDS="-* arm64"
 RESTRICT="binchecks mirror strip test"
 RDEPEND="sys-apps/gravity-scripts"
+BDEPEND="${PYTHON_DEPS}"
 
-# U-Boot waits, with no time limit, for the built-in keyboard's controller, and
-# that can hang the Mac at the Gravity logo. Rename the device U-Boot looks for
-# so it never finds the keyboard. Linux still starts it. Fix found by Foxbat.
+# U-Boot can hang at the logo because of the built-in keyboard. When U-Boot
+# lets go of it (drivers/input/apple_mtp_kbd.c, apple_mtp_kbd_remove) it reads
+# "while bytes are waiting, read a message", but a message is only read once 8
+# bytes are there, so 1 to 7 waiting bytes loop forever. Rename the device
+# U-Boot looks for so it never uses the keyboard; Linux still does. The
+# built-in keyboard therefore does not work in U-Boot or GRUB. Fix by Foxbat.
 src_prepare() {
 	default
 	local f=usr/share/uboot/apple_m1/u-boot-nodtb.bin
@@ -31,6 +36,12 @@ src_prepare() {
 	# Exactly one byte may differ; anything else means U-Boot changed.
 	[[ $(stat -c %s "${f}") == $(stat -c %s "${T}"/u-boot.orig) ]] || die "U-Boot changed size"
 	[[ $(cmp -l "${T}"/u-boot.orig "${f}" | wc -l) == 1 ]] || die "keyboard fix no longer fits this U-Boot"
+
+	# Show m1n1's text console on the built-in screen instead of only the logo,
+	# so a start that stops in m1n1 says why. This is what m1n1 does when built
+	# without FB_SILENT_MODE; the tool finds that one call, changes four bytes,
+	# and refuses if m1n1's code no longer matches.
+	"${EPYTHON}" "${FILESDIR}"/m1n1_patch.py console usr/lib64/m1n1/m1n1.bin || die
 }
 
 src_install() {

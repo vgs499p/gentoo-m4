@@ -3,7 +3,7 @@
 EAPI=8
 
 DESCRIPTION="Everything Gentoo needs to run on a Gravity-supported M4 MacBook Air"
-HOMEPAGE="https://github.com/vgs499p/gravity-gentoo"
+HOMEPAGE="https://github.com/vgs499p/gentoo-m4"
 
 LICENSE="metapackage"
 SLOT="0"
@@ -16,7 +16,7 @@ RDEPEND="
 	net-wireless/wpa_supplicant[tkip]
 	>=sys-apps/gravity-platform-bin-20261208-r1
 	sys-apps/gravity-scripts
-	sys-apps/gravity-tools
-	sys-boot/gravity-boot-bin
+	>=sys-apps/gravity-tools-5
+	>=sys-boot/gravity-boot-bin-1.6.1_p117_p209-r2
 	sys-kernel/gravity-kernel-bin
 "

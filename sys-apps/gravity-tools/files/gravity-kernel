@@ -1,97 +1,125 @@
 #!/bin/bash
-# Install or remove a kernel's boot files. Older kernels stay in the boot menu.
+# Put Gravity kernels in Gravity's boot menu (GRUB reading /boot/loader/entries).
+#   gravity-kernel add VERSION     install boot files for an installed kernel and make it the default
+#   gravity-kernel remove VERSION  drop its boot files (never the running kernel, never the last one)
+#   gravity-kernel boot            rebuild m1n1/boot.bin (m1n1 + device trees + U-Boot) on the EFI partition
+#   gravity-kernel logs            rebuild the small initramfs that saves early boot logs
+#   gravity-kernel list            kernels in the boot menu
+#   gravity-kernel boot-ok         after a good start: keep this kernel (gentoo-boot-ok.service)
+#
+# A new kernel gets one try. GRUB marks the try when it starts it; if the system
+# never reports a good start, the next start goes back to the previous kernel
+# by itself, because the built-in keyboard does not work in the GRUB menu.
 set -euo pipefail
-
 die() { echo "gravity-kernel: $*" >&2; exit 1; }
-
+BOOT=/boot MODS=/usr/lib/modules LOGS=gentoo-logs.img
+on_mac() { [[ -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; }
+valid() { [[ $1 =~ ^[0-9][A-Za-z0-9._+-]+$ ]] || die "bad version: $1"; }
+token() { [[ -s /etc/kernel/entry-token ]] || die "/etc/kernel/entry-token is missing"; cat /etc/kernel/entry-token; }
+entry() { echo "$BOOT/loader/entries/$(token)-$1.conf"; }
 need_boot() {
-	[[ -n ${GRAVITY_IMAGE_BUILD:-} ]] && return
-	mountpoint -q /boot || mount /boot || die "/boot is not mounted"
+	mountpoint -q $BOOT || mount $BOOT || die "/boot is not mounted"
+	[[ -s /etc/kernel/cmdline && -d $BOOT/loader/entries ]] || die "/boot is not a Gravity boot partition"
 }
+ENV=$BOOT/grub2/grubenv
+envget() { grub-editenv $ENV list | sed -n "s/^$1=//p"; }
+kernels() { find $BOOT -maxdepth 1 -name 'vmlinuz-*' ! -name '*.new' -printf '%f\n' | sed 's/^vmlinuz-//' | sort -rV; }
 
-check_version() {
-	[[ $1 =~ ^[0-9][A-Za-z0-9._+-]+$ ]] || die "bad version: $1"
-}
-
-kernels() { find /boot -maxdepth 1 -name 'vmlinuz-*' -printf '%f\n' | sed 's/^vmlinuz-//' | sort -rV; }
-
-write_grub() {
-	local cmdline kv first=
-	[[ -s /etc/kernel/cmdline ]] || die "/etc/kernel/cmdline is missing"
-	cmdline=$(grep -v '^#' /etc/kernel/cmdline | tr '\n' ' ')
-	mkdir -p /boot/grub
-	{
-		echo "# Written by gravity-kernel. Edit /etc/kernel/cmdline, then run: gravity-kernel grub"
-		echo "set default=0"
-		echo "set timeout=3"
-		while read -r kv; do
-			[[ -s /boot/initramfs-$kv.img ]] || continue
-			echo "menuentry 'Gentoo ($kv)' {"
-			echo "  linux /vmlinuz-$kv $cmdline"
-			echo "  initrd /initramfs-$kv.img"
-			echo "}"
-			first=${first:-$kv}
-		done < <(kernels)
-		echo "menuentry 'Gentoo rescue shell ($first)' {"
-		echo "  linux /vmlinuz-$first $cmdline systemd.unit=rescue.target"
-		echo "  initrd /initramfs-$first.img"
-		echo "}"
-	} > /boot/grub/grub.cfg.new
-	[[ -n $first ]] || die "no bootable kernel in /boot"
-	sync /boot/grub/grub.cfg.new
-	mv -f /boot/grub/grub.cfg.new /boot/grub/grub.cfg
-	sync
-}
-
-# Device trees travel inside m1n1's boot.bin, so follow the newest kernel.
-boot_files() {
-	local kv dtb
-	kv=$(kernels | head -n1)
-	[[ -d /boot/dtb-$kv ]] || return 0
-	ln -sfn "dtb-$kv" /boot/dtb
-	# Version 3 of this tool edited the device tree; put the original back.
-	dtb=apple/t8132-j713.dtb
-	if [[ -s /usr/lib/modules/$kv/dtb/$dtb ]]; then
-		install -m0644 "/usr/lib/modules/$kv/dtb/$dtb" "/boot/dtb-$kv/$dtb"
-	fi
-	rm -f /boot/efi/m1n1/boot-keyboard.bin
-	if [[ -e /proc/device-tree/chosen/gravity,efi-system-partition ]]; then update-m1n1; fi
+logs() { # the little initramfs, loaded before the main one, that saves early boot logs
+	local t; t=$(mktemp -d)
+	mkdir -p "$t"/usr/lib/gravity-gentoo "$t"/usr/lib/systemd/system/sysinit.target.wants
+	cp /usr/lib/gravity-gentoo/logs-initrd.sh "$t/usr/lib/gravity-gentoo/"
+	# GRUB writes reached=grub to the log partition; Linux puts this back first thing.
+	grub-editenv "$t/usr/lib/gravity-gentoo/grubenv-linux" create
+	grub-editenv "$t/usr/lib/gravity-gentoo/grubenv-linux" set reached=linux
+	cp /usr/lib/gravity-gentoo/logs-initrd.service "$t/usr/lib/systemd/system/gentoo-logs-initrd.service"
+	ln -s ../gentoo-logs-initrd.service "$t/usr/lib/systemd/system/sysinit.target.wants/"
+	(cd "$t" && find . -mindepth 1 | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet) > "$1.new"
+	mv -f "$1.new" "$1"; rm -r "$t"
 }
 
 add() {
-	local kv=$1 mod=/usr/lib/modules/$1 stage
-	check_version "$kv"
-	[[ -s $mod/vmlinuz ]] || die "no kernel in $mod"
+	local kv=$1 e prev; valid "$kv"
+	[[ -s $MODS/$kv/vmlinuz ]] || die "no kernel in $MODS/$kv"
 	need_boot
-	stage=$(mktemp -d /boot/.staging.XXXXXX)
-	install -m0600 "$mod/vmlinuz" "$stage/vmlinuz"
-	cp -r "$mod/dtb" "$stage/dtb"
-	dracut --force --no-hostonly --kver "$kv" "$stage/initramfs"
-	mv -f "$stage/initramfs" "/boot/initramfs-$kv.img"
-	if [[ -d /boot/dtb-$kv ]]; then mv "/boot/dtb-$kv" "$stage/dtb.old"; fi
-	mv "$stage/dtb" "/boot/dtb-$kv"
-	mv -f "$stage/vmlinuz" "/boot/vmlinuz-$kv"
-	find /boot -maxdepth 1 -name '.staging.*' -exec rm -r {} +
-	write_grub
-	boot_files
-	echo "gravity-kernel: $kv installed"
+	logs "$BOOT/$LOGS"
+	# Everything is written beside the old files first, then renamed into place.
+	dracut --force --no-hostonly --kver "$kv" "$BOOT/initramfs-$kv.img.new"
+	install -m0755 "$MODS/$kv/vmlinuz" "$BOOT/vmlinuz-$kv.new"
+	rm -rf "$BOOT/dtb-$kv.new"; cp -r "$MODS/$kv/dtb" "$BOOT/dtb-$kv.new"
+	sync -f $BOOT
+	rm -rf "$BOOT/dtb-$kv"; mv "$BOOT/dtb-$kv.new" "$BOOT/dtb-$kv"
+	mv -f "$BOOT/initramfs-$kv.img.new" "$BOOT/initramfs-$kv.img"
+	mv -f "$BOOT/vmlinuz-$kv.new" "$BOOT/vmlinuz-$kv"
+	e=$(entry "$kv")
+	cat > "$e.new" <<-B
+		title Gentoo Linux ($kv)
+		version $kv
+		linux /vmlinuz-$kv
+		initrd /$LOGS /initramfs-$kv.img
+		options $(grep -v '^#' /etc/kernel/cmdline | tr '\n' ' ')
+		grub_users \$grub_users
+		grub_arg --unrestricted
+		grub_class gentoo
+	B
+	sync -f $BOOT
+	mv -f "$e.new" "$e"
+	# The kernel that started this system is the one to go back to.
+	prev="$(token)-$(uname -r)"
+	if on_mac && [[ $prev != "$(token)-$kv" && -e $BOOT/loader/entries/$prev.conf ]]; then
+		grub-editenv $ENV set saved_entry="$(token)-$kv" fallback_entry="$prev" boot_trial=1
+	else
+		grub-editenv $ENV set saved_entry="$(token)-$kv"
+		grub-editenv $ENV unset fallback_entry boot_trial
+	fi
+	ln -sfn "dtb-$kv" $BOOT/dtb
+	boot
+	sync -f $BOOT
+	echo "gravity-kernel: $kv is the default; the previous kernels stay in the menu"
 }
 
 remove() {
-	local kv=$1
-	check_version "$kv"
+	local kv=$1 newest; valid "$kv"
 	need_boot
+	[[ $kv != "$(uname -r)" ]] || die "refusing to remove the running kernel $kv"
 	kernels | grep -qvxF "$kv" || die "refusing to remove the only kernel"
-	find /boot -maxdepth 1 \( -name "vmlinuz-$kv" -o -name "initramfs-$kv.img" -o -name "dtb-$kv" \) -exec rm -r {} +
-	write_grub
-	boot_files
+	rm -rf "$BOOT"/{vmlinuz-"$kv",.vmlinuz-"$kv".hmac,initramfs-"$kv".img,dtb-"$kv",config-"$kv",System.map-"$kv",symvers-"$kv".xz} "$(entry "$kv")"
+	newest=$(kernels | head -n1)
+	ln -sfn "dtb-$newest" $BOOT/dtb
+	grub-editenv $ENV set saved_entry="$(token)-$newest"
+	grub-editenv $ENV unset fallback_entry boot_trial
+	boot
+	sync -f $BOOT
+}
+
+# m1n1, the device trees and U-Boot travel in one file on the EFI partition.
+# update-m1n1 keeps the previous one as boot.bin.old.
+boot() { if on_mac; then update-m1n1; fi; }
+
+boot_ok() {
+	local now saved
+	[[ -n $(envget boot_trial) ]] || return 0
+	now="$(token)-$(uname -r)" saved=$(envget saved_entry)
+	if [[ $now == "$saved" ]]; then
+		grub-editenv $ENV unset fallback_entry boot_trial
+		echo "gravity-kernel: $(uname -r) started fine and stays the default"
+	else
+		# GRUB went back to the previous kernel: keep it, and say which one failed.
+		grub-editenv $ENV set saved_entry="$now"
+		grub-editenv $ENV unset fallback_entry boot_trial
+		echo "${saved#*-}" > /var/lib/gravity-gentoo/failed-kernel
+		echo "gravity-kernel: ${saved#*-} did not start; back on $(uname -r)" >&2
+	fi
+	sync -f $BOOT
 }
 
 case ${1:-} in
 	add) add "${2:?version}" ;;
 	remove) remove "${2:?version}" ;;
-	grub) need_boot; write_grub ;;
-	boot) need_boot; boot_files ;;
+	boot) need_boot; boot ;;
+	logs) need_boot; logs "$BOOT/$LOGS" ;;
+	logs-to) logs "${2:?file}" ;;
 	list) need_boot; kernels ;;
-	*) die "usage: gravity-kernel add|remove VERSION | grub | boot | list" ;;
+	boot-ok) need_boot; boot_ok ;;
+	*) die "usage: gravity-kernel add|remove VERSION | boot | logs | list | boot-ok" ;;
 esac

@@ -9,7 +9,7 @@ ask() { local a; read -erp "$1${2:+ [$2]}: " a || sleep 1; REPLY=${a:-$2}; }
 clear
 cat <<'T'
 
-  Welcome to Gravity Gentoo
+  Welcome to Gentoo Linux
 
   A few questions, then the desktop starts. Press Return to accept [defaults].
 

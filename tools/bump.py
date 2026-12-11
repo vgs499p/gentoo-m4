@@ -21,7 +21,7 @@ KEEP_KERNELS = 2
 def get(url):
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "gravity-gentoo-bump"}), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "gentoo-m4-bump"}), timeout=120) as r:
                 return r.read()
         except OSError:
             if attempt == 3:

@@ -1,5 +1,5 @@
 [Unit]
-Description=Watch for Gravity Gentoo updates
+Description=Watch for Gentoo Linux updates
 
 [Path]
 PathChanged=/var/lib/gravity-gentoo/pending

@@ -1,20 +1,29 @@
 #!/bin/sh
-# Install Gravity Gentoo from macOS.
-# Built your own in a fork? Run with GENTOO_REPO=you/gravity-gentoo.
-# Runs Gravity's own installer with this project's image list; the installer
-# asks before it touches the disk.
-set -eu
-OURS=vgs499p/gravity-gentoo
-REPO=${GENTOO_REPO:-$OURS}
-[ "$(uname -s)" = Darwin ] || { echo "Run this from macOS." >&2; exit 1; }
-model=$(sysctl -n hw.model)
-if [ "$REPO" != "$OURS" ]; then
-	echo "Experimental: installing the image from $REPO on this $model."
-elif [ "$model" != Mac16,12 ]; then
-	echo "This image is only for the 13-inch MacBook Air M4; this is $model. See the README to build your own." >&2
-	exit 1
+# In macOS: open Gravity's own installer with the Gentoo image. The installer
+# asks before it changes the disk; nothing here touches it.
+#   curl -fsSL https://raw.githubusercontent.com/vgs499p/gentoo-m4/vVERSION/install.sh | sh
+# Each release's own copy of this file names that release below, so the image,
+# its catalog and its first-stage boot loader always match.
+if true; then   # so nothing runs if only half of this arrives
+	set -eu
+	repo=${GENTOO_M4_REPO:-vgs499p/gentoo-m4}
+	tag=${GENTOO_M4_TAG:-}   # set by the release
+	[ "$(uname -s)" = Darwin ] || { echo "Run this in macOS." >&2; exit 1; }
+	model=$(sysctl -n hw.model)
+	[ "$model" = Mac16,12 ] || [ "$repo" != vgs499p/gentoo-m4 ] ||
+		{ echo "This image is only for the 13-inch MacBook Air M4; this is $model." >&2; exit 1; }
+	if [ -z "$tag" ]; then
+		tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || :
+		tag=${tag##*/tag/}
+		case $tag in v[0-9]*) ;; *) echo "No release found in $repo. Run a release's own install.sh." >&2; exit 1 ;; esac
+	fi
+	export INSTALLER_DATA="https://github.com/$repo/releases/download/$tag/installer_data.json"
+	export REPO_BASE="https://raw.githubusercontent.com/$repo/$tag"   # boot/m1n1.bin, the first stage, as built for this release
+	for u in "$INSTALLER_DATA" "$REPO_BASE/boot/m1n1.bin.sha256"; do
+		curl -fsSL -o /dev/null "$u" || { echo "Cannot reach $u" >&2; exit 1; }
+	done
+	echo "Installing Gentoo Linux $tag from $repo."
+	script=$(curl -fsSL https://install.gravitylinux.org)
+	sh -c "$script" gravity-install --update
+	exec caffeinate -dis "/Applications/Gravity Installer.app/Contents/Resources/launch.sh" --catalog "$INSTALLER_DATA" --repository "$REPO_BASE" "$@"
 fi
-export INSTALLER_DATA="https://github.com/$REPO/releases/latest/download/installer_data.json"
-curl -fsSLI "$INSTALLER_DATA" >/dev/null || { echo "Cannot reach $INSTALLER_DATA" >&2; exit 1; }
-script=$(curl -fsSL https://install.gravitylinux.org)
-exec sh -c "$script"

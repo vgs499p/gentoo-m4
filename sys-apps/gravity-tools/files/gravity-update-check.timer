@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily check for new Gravity Gentoo packages
+Description=Daily check for new Gentoo Linux packages
 
 [Timer]
 OnBootSec=10min

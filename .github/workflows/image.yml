@@ -1,6 +1,7 @@
 name: Build image
-# Manual. A new image is published as a pre-release: try it, then mark that
-# release "latest" so install.sh picks it up. In a fork it is latest right away.
+# Manual. Each image is published as a pre-release tagged vVERSION. The tag's
+# commit also holds boot/m1n1.bin (the first-stage boot loader for that image)
+# and an install.sh that names the tag, so one release always installs as a whole.
 on:
   workflow_dispatch:
     inputs:
@@ -35,6 +36,12 @@ jobs:
       FORK: ${{ github.event.repository.fork }}
     steps:
       - uses: actions/checkout@v5
+      - name: Gravity's boot files
+        run: python3 tools/gravity-image.py out
+      - name: Compiler options for M4
+        # Evidence for make.conf: what this stage3's GCC accepts and turns on for M4.
+        run: |
+          docker run --rm -v "$PWD:/work:ro" gentoo/stage3:arm64-desktop-systemd bash /work/tools/cpu-probe.sh | tee out/compiler-probe.txt
       - name: Build
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
@@ -45,11 +52,40 @@ jobs:
           sudo chown -R "$USER" "$RUNNER_TEMP/out"
       - name: Publish
         run: |
-          cd "$RUNNER_TEMP/out"
-          if [ -s packages/Packages ]; then "$GITHUB_WORKSPACE/tools/binhost.py" packages "$GITHUB_REPOSITORY"; fi
-          zip=$(ls gravity-gentoo-*.zip); tag=image-${zip#gravity-gentoo-}; tag=${tag%.zip}
-          test "$(stat -c %s "$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
-          sha256sum "$zip" installer_data.json > SHA256SUMS
+          set -euo pipefail
+          O=$RUNNER_TEMP/out
+          if [ -s "$O/packages/Packages" ]; then tools/binhost.py "$O/packages" "$GITHUB_REPOSITORY"; fi
+          zip=$(cd "$O" && ls gentoo-m4-*.zip); version=${zip#gentoo-m4-}; version=${version%.zip}; tag=v$version
+          test "$(stat -c %s "$O/$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
+          cp out/compiler-probe.txt "$O/"
+          {
+            echo "Gentoo Linux for Apple M4 Macs, $tag (${MODEL:-j713})"
+            echo "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from commit $GITHUB_SHA"
+            echo "Gravity image whose boot files were used:"; cat out/gravity/info.json; echo
+            echo "First stage (boot/m1n1.bin in this tag): Gravity's, with m1n1's screen text turned on (4 bytes)"
+            cat "$O/boot/m1n1.bin.sha256"
+          } > "$O/PROVENANCE.txt"
+          (cd "$O" && sha256sum "$zip" installer_data.json PROVENANCE.txt compiler-probe.txt > SHA256SUMS)
+          # The tag's own commit: this commit plus its first stage and an install.sh that names it.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p boot; cp "$O"/boot/m1n1.bin "$O"/boot/m1n1.bin.sha256 boot/
+          sed -i "s|^\ttag=\${GENTOO_M4_TAG:-}.*|\ttag=\${GENTOO_M4_TAG:-$tag}   # this release|" install.sh
+          grep -q "GENTOO_M4_TAG:-$tag" install.sh
+          sed -i "s|^\trepo=\${GENTOO_M4_REPO:-vgs499p/gentoo-m4}|\trepo=\${GENTOO_M4_REPO:-$GITHUB_REPOSITORY}|" install.sh
+          git add -f boot install.sh
+          git commit -q -m "Release $tag: first-stage boot loader and install.sh"
+          git tag "$tag"
+          git push origin "refs/tags/$tag"
           kind=--prerelease; if [ "$FORK" = true ]; then kind=--latest; fi
-          gh release create "$tag" -R "$GITHUB_REPOSITORY" $kind --title "Image ${tag#image-}" \
-            --notes "Gravity Gentoo for ${MODEL:-j713}." "$zip" installer_data.json SHA256SUMS
+          {
+            echo "Experimental build of Gentoo Linux for the 13-inch MacBook Air M4 (${MODEL:-j713}). Unofficial; not made or supported by Gentoo or Gravity Linux."
+            echo
+            echo "Install from macOS (Gravity's installer asks before it changes the disk):"
+            echo
+            echo '```'
+            echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$tag/install.sh | sh"
+            echo '```'
+          } > "$O/notes.md"
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag $kind --title "Gentoo Linux $version" \
+            --notes-file "$O/notes.md" "$O/$zip" "$O/installer_data.json" "$O/SHA256SUMS" "$O/PROVENANCE.txt" "$O/compiler-probe.txt"
