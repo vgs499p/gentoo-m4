@@ -4,6 +4,7 @@
 #   ESP is the image's EFI partition folder, if already at hand (image builds).
 # Needs: gh (GH_TOKEN), git history, curl, python3, unzip, binutils (strings), docker for binhost.
 set -euo pipefail
+[[ -n ${SOURCES_TRACE:-} ]] && set -x
 tag=$1 esp=${2:-}
 repo=${GITHUB_REPOSITORY:-vgs499p/gentoo-m4}
 here=$(cd "$(dirname "$0")/.." && pwd)
