@@ -72,10 +72,11 @@ with checksums in `SHA256SUMS`.
 
 - **Masks:** one. `media-libs/mesa::gentoo` is masked because M4 graphics need Gravity's Mesa.
 - **Licences, keywords, autounmask:** Gentoo's defaults. Nothing is unmasked or accepted in bulk.
-- **Compiler options:** `-O2 -pipe -march=armv8.6-a+crypto+sha3+fp16fml` for what you compile
-  yourself. Prebuilt packages are Gentoo's generic arm64 ones. `-mcpu=native` is avoided because on M4
-  it turns on SME without SVE. Each release includes `compiler-probe.txt`, showing what the build's
-  GCC accepts for M4.
+- **Compiler options:** `-O2 -pipe -march=armv8.6-a+crypto+sha3+fp16fml -mtune=apple-m4` for what you compile
+  yourself. Prebuilt packages are Gentoo's generic arm64 ones. The build's GCC (16.2) shows that
+  `-mcpu=apple-m4` alone leaves out AES, SHA2/3 and FP16FML, and `-march=armv9.2-a` turns on SVE,
+  which M4 lacks. Each release includes that check as `compiler-probe.txt`. `-mcpu=native` is avoided
+  too: earlier builds found it turns on SME without SVE on M4.
 - **USE flags:** five, in `/etc/portage/package.use/gravity`, each needed by the hardware or Gravity's
   drivers.
 
