@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the Gentoo image for Apple M4 Macs. Run as root inside a privileged
+# Build the Gentoo image for Apple silicon Macs. Run as root inside a privileged
 # gentoo/stage3:arm64-desktop-systemd container with the repository at /work
 # and Gravity's boot files in /work/out/gravity (tools/gravity-image.py):
 #   build.sh root    unpack stage3, install everything, leave new binary packages in $OUT/packages
@@ -11,11 +11,11 @@ BUILD=${BUILD:-/build}
 OUT=${OUT:-/out}
 REPO=${GITHUB_REPOSITORY:-vgs499p/gentoo-m4}
 VERSION=${VERSION:-$(date -u +%Y%m%d)}
-# The Mac to build for. Only j713, the 13-inch MacBook Air M4, is tested.
-# "all" makes one image for every Mac that Gravity's own KDE image supports.
-BOARD=${BOARD:-j713}
+# "all" (the default) makes one image for every Mac that Gravity's own KDE image
+# supports. A board name (j713, the 13-inch MacBook Air M4) makes one for that Mac only.
+BOARD=${BOARD:-all}
 [[ $BOARD =~ ^j[0-9]+[a-z]?$ || $BOARD == all ]] || { echo "bad model: $BOARD" >&2; exit 1; }
-[[ $BOARD == j713 ]] || VERSION+=-$BOARD-experimental
+[[ $BOARD == all ]] || VERSION+=-$BOARD-experimental
 MIRROR=https://distfiles.gentoo.org/releases/arm64/autobuilds
 TOP=$BUILD/top
 ROOT=$TOP/root

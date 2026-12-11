@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Mac model (all but the first are experimental)"
+        description: "Macs to build for (one image for all of them, or one Mac)"
         type: choice
         options:
+          - all (every Mac Gravity supports)
           - j713 (MacBook Air 13-inch, M4)
-          - all (every Mac Gravity supports, untested)
           - j715 (MacBook Air 15-inch, M4)
           - j604 (MacBook Pro 14-inch, M4)
           - j614s (MacBook Pro 14-inch, M4 Pro)
@@ -60,7 +60,7 @@ jobs:
           test "$(stat -c %s "$O/$zip")" -lt 2147483648 || { echo "::error::image is over GitHub's 2 GiB limit"; exit 1; }
           cp out/compiler-probe.txt "$O/"
           {
-            echo "Gentoo Linux for Apple silicon Macs, $tag (${MODEL:-j713})"
+            echo "Gentoo Linux for Apple silicon Macs, $tag (${MODEL:-all})"
             echo "Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from commit $GITHUB_SHA"
             echo "Gravity image whose boot files were used:"; cat out/gravity/info.json; echo
             echo "First stage (boot/m1n1.bin in this tag): Gravity's, with m1n1's screen text turned on (4 bytes)"
@@ -80,7 +80,7 @@ jobs:
           git push origin "refs/tags/$tag"
           kind=--prerelease; if [ "$FORK" = true ]; then kind=--latest; fi
           {
-            if [ "${MODEL%% *}" = all ]; then echo "Experimental build of Gentoo Linux for every Mac that Gravity Linux supports. Tested only on the 13-inch MacBook Air M4. Unofficial; not made or supported by Gentoo or Gravity Linux."; else echo "Experimental build of Gentoo Linux for the ${MODEL:-j713 (MacBook Air 13-inch, M4)}. Unofficial; not made or supported by Gentoo or Gravity Linux."; fi
+            if [ "${MODEL:-all}" = "${MODEL#all}" ] && [ -n "$MODEL" ]; then echo "Experimental build of Gentoo Linux for the $MODEL only. Unofficial; not made or supported by Gentoo or Gravity Linux."; else echo "Experimental build of Gentoo Linux for every Mac that Gravity Linux supports. Not yet tested on hardware. Unofficial; not made or supported by Gentoo or Gravity Linux."; fi
             echo
             echo "Install from macOS (Gravity's installer asks before it changes the disk):"
             echo
