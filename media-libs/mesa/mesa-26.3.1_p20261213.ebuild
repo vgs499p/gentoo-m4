@@ -14,7 +14,7 @@ MESON_MIN_VER="1.4.0"
 
 inherit flag-o-matic linux-info llvm-r2 meson-multilib python-any-r1 toolchain-funcs
 
-COMMIT="76601676d119a064a12a38054b7068ea5e544703"
+COMMIT="997e7ee7894983cdfb109f0d024f4940d0f5fd2f"
 
 CRATES="
 	paste@1.0.14
